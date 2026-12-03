@@ -29,14 +29,23 @@ let store=null,G=null,name="",key="",code="";
 const range=n=>[...Array(n).keys()];
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const newPlayer=nm=>({name:nm,money:START_MONEY,team:[],ebag:[],obag:[],ehand:null,ohand:null});
-const newGame=()=>({v:1,players:{},edeck:shuf(range(N*2)),odeck:shuf(range(M))});
+const newGame=()=>({v:1,players:{},pot:0,log:[],notices:{},edeck:shuf(range(N*2)),odeck:shuf(range(M))});
 const me=()=>G&&G.players[key];
 function act(fn){
- return store.transact(d=>{d=d||newGame();if(!d.players[key])d.players[key]=newPlayer(name);fn(d,d.players[key]);return d})
+ return store.transact(d=>{d=d||newGame();d.pot=d.pot||0;d.log=d.log||[];d.notices=d.notices||{};if(!d.players[key])d.players[key]=newPlayer(name);fn(d,d.players[key]);return d})
   .catch(e=>{console.error(e);toast("Error de conexión. Reintenta.")});
 }
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
+function modal(title,bodyHTML,onclick){
+ const m=document.createElement("div");m.className="mdl";m.innerHTML=`<div class="box"><h3 class="px">${title}</h3>${bodyHTML}</div>`;
+ m.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(onclick(b,m)!==false)m.remove()};document.body.appendChild(m);return m}
 const used=(d,f,h)=>{const s=new Set();Object.values(d.players).forEach(p=>{p[f].forEach(i=>s.add(i));if(p[h]!=null)s.add(p[h])});return s};
+function move(d,from,to,amt){
+ if(from==="pot")d.pot-=amt;else if(from!=="bank")d.players[from].money-=amt;
+ if(to==="pot")d.pot+=amt;else if(to!=="bank")d.players[to].money+=amt}
+const addLog=(d,t)=>{d.log.unshift(t);if(d.log.length>12)d.log.length=12};
+const notice=(d,k,t)=>{d.notices[k]=(d.notices[k]||[]).concat(t)};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 const insRand=(deck,id)=>deck.splice(Math.floor(Math.random()*Math.max(1,deck.length)),0,id);
 
 /* ---------- utilidades de UI ---------- */
@@ -61,8 +70,9 @@ function renderMenu(){
  $("cnt").textContent=`(${p.team.length}/6)`;
  const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
  const list=Object.entries(G.players);
- $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em>${fmt(q.money)}</em></div>`).join("");
- $("mode").textContent=(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
+ $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em></div>`).join("");
+ $("logl").innerHTML=(G.log||[]).length?G.log.map(t=>`<div class="lgi">${esc(t)}</div>`).join(""):'<div class="emp">Aún no ha pasado nada.</div>';
+ $("mode").textContent=(G.pot?"BOTE: "+fmt(G.pot)+" · ":"")+(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
 }
 
 /* ---------- captura ---------- */
@@ -119,7 +129,48 @@ const efaceHTML=c=>{const k=CAT[c[0]];return `<div class="cb"></div><div class="
 const ofaceHTML=o=>`<div class="cb"></div><div class="fc" style="--c:${o.c};--c2:${o.c2}"><div class="hd px">OBJETO</div><div class="ic"><img src="items/${o.img}.png" alt=""></div><div class="tx"><div><b>${o.n}</b><span>${o.d}</span></div></div><div class="ft px">OBJETO</div></div>`;
 function bursts(stg){for(let i=0;i<14;i++){const b=document.createElement("i");b.className="burst";const an=Math.random()*6.28,r=110+Math.random()*60;b.style.setProperty("--x",Math.cos(an)*r+"px");b.style.setProperty("--y",Math.sin(an)*r+"px");stg.appendChild(b)}}
 function putCard(stg,html,anim){stg.innerHTML="";const d=document.createElement("div");d.className="cd shown"+(anim?" go":"");d.innerHTML=html;stg.appendChild(d);if(anim)bursts(stg)}
-const eActs=id=>$("act3").innerHTML=(id%N in NAMES)?'<button class="g px" data-r="use">USAR AHORA</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>':'<button class="px" data-r="use">HECHO</button>';
+const FXL={0:"COBRAR 200 €",7:"PAGAR 100 € AL BOTE",8:"PERDER UN OBJETO",9:"PERDER UN POKÉMON",11:"COBRAR 100 €",12:"COBRAR 50 €",13:"COBRAR 20 € A CADA JUGADOR",17:"IR A OBJETOS"};
+function eActs(id){
+ const i=id%N,a=$("act3");
+ if(i in NAMES){a.innerHTML='<button class="g px" data-r="use">USAR AHORA</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>';return}
+ if(i===10){const o=Object.entries(G.players).filter(([k])=>k!==key);
+  a.innerHTML=`<div class="fxc"><select id="fxt">${o.map(([k,q])=>`<option value="${esc(k)}">${esc(q.name)} (${q.team.length} Pokémon)</option>`).join("")}</select><button class="px" data-r="fx">ROBAR POKÉMON</button></div>`;return}
+ if(i===14){a.innerHTML='<div class="fxc"><div class="stp"><button data-s="-1">−</button><b id="zn">1</b><button data-s="1">+</button><span>zonas tuyas</span></div><button class="px" data-r="fx" id="fxz">PAGAR 25 €</button></div>';return}
+ a.innerHTML=`<button class="px" data-r="fx">${FXL[i]||"HECHO"}</button>`}
+// efecto de la carta de evento; devuelve true, un texto informativo o false+mensaje
+function applyFx(d,p,i,arg){
+ const nm=p.name;
+ switch(i){
+ case 0:move(d,"bank",key,200);addLog(d,`${nm} cobra 200 € por pasar por la Salida`);return true;
+ case 11:move(d,"bank",key,100);addLog(d,`${nm} cobra 100 € del torneo local`);return true;
+ case 12:move(d,"bank",key,50);addLog(d,`${nm} encuentra un tesoro: cobra 50 €`);return true;
+ case 7:move(d,key,"pot",100);addLog(d,`${nm} pierde 100 € y van al bote`);return true;
+ case 13:{const o=Object.keys(d.players).filter(k=>k!==key);o.forEach(k=>{move(d,k,key,20);notice(d,k,`Cumpleaños de ${nm}: le pagas 20 €`)});addLog(d,`Cumpleaños de ${nm}: cobra 20 € a cada jugador`);return true}
+ case 14:{const n=Math.max(0,arg|0),t=25*n;move(d,key,"bank",t);addLog(d,`${nm} paga ${t} € de mantenimiento (${n} zonas)`);return true}
+ case 8:{if(!p.obag.length){addLog(d,`El Team Rocket intenta robar un objeto a ${nm}, pero no lleva ninguno`);return "No tenías objetos que perder"}
+  const id=pick(p.obag);p.obag.splice(p.obag.indexOf(id),1);insRand(d.odeck,id);addLog(d,`El Team Rocket roba ${OB[id].n} a ${nm}`);return `Pierdes: ${OB[id].n}`}
+ case 9:{if(!p.team.length){addLog(d,`El Team Rocket intenta robar un Pokémon a ${nm}, pero no tiene`);return "No tenías Pokémon que perder"}
+  const t=p.team.splice(Math.floor(Math.random()*p.team.length),1)[0];addLog(d,`El Team Rocket roba ${byId(t.id).n} a ${nm}`);return `Pierdes a ${byId(t.id).n}`}
+ case 10:{const v=d.players[arg];if(!v||arg===key)return false;
+  if(!v.team.length)return false;
+  if(p.team.length>=6)return false;
+  const t=v.team.splice(Math.floor(Math.random()*v.team.length),1)[0];p.team.push(t);
+  const pn=byId(t.id).n;notice(d,arg,`¡${nm} te ha robado a ${pn}!`);addLog(d,`${nm} roba ${pn} a ${v.name}`);return `Has robado a ${pn}`}
+ }
+ return true}
+async function doFx(id){
+ const i=id%N;
+ if(i===17){await act((d,q)=>{if(q.ehand!==id)return;q.ehand=null;insRand(d.edeck,id)});$("act3").innerHTML="";$("stage").innerHTML=deckHTML;show(4);return}
+ let arg=null;if(i===10)arg=($("fxt")||{}).value;if(i===14)arg=+$("zn").textContent;
+ if(i===10){const o=G.players[arg];if(!arg){toast("No hay otros jugadores");return}
+  if(!o.team.length){toast("Ese jugador no tiene Pokémon");return}
+  if(me().team.length>=6){toast("Tu equipo está lleno: elimina un Pokémon antes");return}}
+ let ok=true,msg=null;
+ await act((d,q)=>{ok=true;msg=null;if(q.ehand!==id){ok=false;return}
+  const r=applyFx(d,q,i,arg);if(r===false){ok=false;return}if(typeof r==="string")msg=r;
+  q.ehand=null;insRand(d.edeck,id)});
+ if(!ok){toast("No se pudo aplicar la carta");return}
+ $("act3").innerHTML="";$("stage").innerHTML=deckHTML;evMeta("CARTA DEVUELTA AL MAZO");if(msg)toast(msg)}
 function evMeta(msg){
  const p=me();if(!p)return;
  $("dk").textContent=msg||("MAZO: "+G.edeck.length+" / "+(N*2-Object.values(G.players).reduce((a,q)=>a+q.ebag.length+(q.ehand!=null?1:0),0)+0));
@@ -138,8 +189,13 @@ $("draw").onclick=async()=>{
  const reveal=()=>{putCard(stg,efaceHTML(c),true);eActs(id);drawing=false;evMeta()};
  if(CAT[c[0]][4]){const o=document.createElement("div");o.className="rkd";o.innerHTML='<img src="rocket-duo.png" alt="">';document.body.appendChild(o);setTimeout(reveal,1500);setTimeout(()=>o.remove(),2700)}else reveal();
 };
-$("act3").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=me();if(p.ehand==null)return;
- const save=b.dataset.r==="save";$("act3").innerHTML="";
+$("act3").onclick=async e=>{
+ const st=e.target.closest("[data-s]");
+ if(st){const z=$("zn"),n=Math.max(0,Math.min(20,(+z.textContent)+(+st.dataset.s)));z.textContent=n;$("fxz").textContent="PAGAR "+25*n+" €";return}
+ const b=e.target.closest("[data-r]");if(!b)return;const p=me();if(p.ehand==null)return;
+ const r=b.dataset.r;
+ if(r==="fx"){await doFx(p.ehand);return}
+ const save=r==="save";$("act3").innerHTML="";
  await act((d,q)=>{const id=q.ehand;if(id==null)return;q.ehand=null;if(save)q.ebag.push(id);else insRand(d.edeck,id)});
  $("stage").innerHTML=deckHTML;evMeta(save?"GUARDADA EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
 $("shuf").onclick=()=>{if(drawing||me().ehand!=null)return;act(d=>{const u=used(d,"ebag","ehand");d.edeck=shuf(range(N*2).filter(i=>!u.has(i)))});$("stage").innerHTML=deckHTML};
@@ -150,9 +206,24 @@ function obMeta(msg){
  $("odk").textContent=msg||("MAZO: "+G.odeck.length+" / "+(M-Object.values(G.players).reduce((a,q)=>a+q.obag.length+(q.ohand!=null?1:0),0)));
  $("odraw").disabled=p.ohand!=null||!G.odeck.length;
 }
-const oActs=()=>$("oact3").innerHTML='<button class="g px" data-r="use">USAR AHORA</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>';
+const oActs=oid=>$("oact3").innerHTML=`<button class="g px" data-r="use">${OB[oid].n==="Pepita de oro"?"VENDER (+150 €)":"USAR AHORA"}</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>`;
+function pickFainted(){return new Promise(res=>{
+ const f=me().team.filter(t=>t.f);
+ modal("¿A QUÉ POKÉMON CURAS?",f.map(t=>{const q=byId(t.id);return `<button class="pk2" data-p="${q.id}" style="background:#fff"><img src="sprites/${q.id}.webp" alt="" style="width:40px;height:40px"> ${q.n}</button>`}).join("")+'<button data-p="">Cancelar</button>',(b)=>{res(b.dataset.p?+b.dataset.p:null)})})}
+// aplica el efecto del objeto y luego lo devuelve al mazo (finalize quita la carta de la mano o de la mochila)
+async function useObj(oid,finalize){
+ const o=OB[oid],p=me();let arg=null;
+ if(o.n==="Poción"){if(!p.team.some(t=>t.f)){toast("No tienes Pokémon debilitados");return false}arg=await pickFainted();if(arg==null)return false}
+ if(o.n==="Cura total"&&!p.team.some(t=>t.f)){toast("No tienes Pokémon debilitados");return false}
+ let ok=true;
+ await act((d,q)=>{ok=true;
+  if(o.n==="Poción"){const t=q.team.find(t=>t.id===arg);if(!t){ok=false;return}t.f=0;addLog(d,`${q.name} cura a ${byId(arg).n} con una Poción`)}
+  else if(o.n==="Cura total"){q.team.forEach(t=>t.f=0);addLog(d,`${q.name} cura a todo su equipo con Cura total`)}
+  else if(o.n==="Pepita de oro"){move(d,"bank",key,150);addLog(d,`${q.name} vende una Pepita de oro por 150 €`)}
+  if(!finalize(d,q,oid))ok=false});
+ return ok}
 function enterOb(){const p=me();
- if(p.ohand!=null){putCard($("ostage"),ofaceHTML(OB[p.ohand]),false);oActs()}else{$("ostage").innerHTML=deckHTML;$("oact3").innerHTML=""}
+ if(p.ohand!=null){putCard($("ostage"),ofaceHTML(OB[p.ohand]),false);oActs(p.ohand)}else{$("ostage").innerHTML=deckHTML;$("oact3").innerHTML=""}
  obMeta()}
 let odrawing=false;
 $("odraw").onclick=async()=>{
@@ -160,17 +231,20 @@ $("odraw").onclick=async()=>{
  let id=null;
  await act((d,q)=>{id=null;if(q.ohand!=null||!d.odeck.length)return;id=d.odeck.pop();q.ohand=id});
  odrawing=false;if(id==null)return;
- putCard($("ostage"),ofaceHTML(OB[id]),true);oActs();obMeta()};
+ putCard($("ostage"),ofaceHTML(OB[id]),true);oActs(id);obMeta()};
 $("oact3").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=me();if(p.ohand==null)return;
- const save=b.dataset.r==="save";$("oact3").innerHTML="";
- await act((d,q)=>{const id=q.ohand;if(id==null)return;q.ohand=null;if(save)q.obag.push(id);else insRand(d.odeck,id)});
- $("ostage").innerHTML=deckHTML;obMeta(save?"GUARDADO EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
+ const id=p.ohand,save=b.dataset.r==="save";
+ if(save){$("oact3").innerHTML="";
+  await act((d,q)=>{if(q.ohand!==id)return;q.ohand=null;q.obag.push(id)});
+  $("ostage").innerHTML=deckHTML;obMeta("GUARDADO EN LA MOCHILA ✓");return}
+ const done=await useObj(id,(d,q,oid)=>{if(q.ohand!==oid)return false;q.ohand=null;insRand(d.odeck,oid);return true});
+ if(done){$("oact3").innerHTML="";$("ostage").innerHTML=deckHTML;obMeta("CARTA DEVUELTA AL MAZO")}};
 $("oshuf").onclick=()=>{if(odrawing||me().ohand!=null)return;act(d=>{const u=used(d,"obag","ohand");d.odeck=shuf(range(M).filter(i=>!u.has(i)))});$("ostage").innerHTML=deckHTML};
 
 /* ---------- mochila ---------- */
 let pu=null;
 function renderBag(reset){
- if(reset)pu=null;const p=me();
+ if(reset)pu=null;const p=me();renderMoney();
  $("bagList").innerHTML=p.ebag.length?p.ebag.map((id,i)=>{const c=EV[id%N],k=CAT[c[0]];
   return `<div class="it" style="--c:${k[1]};--c2:${k[2]}"><div class="ii"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tt"><b>${NAMES[id%N]}</b><p>${c[1]}</p></div><button data-u="e${i}">${pu==="e"+i?"¿Seguro?":"Usar"}</button></div>`}).join(""):'<div class="emp">No tienes consumibles guardados.</div>';
  $("objList").innerHTML=p.obag.length?p.obag.map((id,i)=>{const o=OB[id];
@@ -180,11 +254,26 @@ function useItem(e){const b=e.target.closest("[data-u]");if(!b)return;const u=b.
  if(pu!==u){pu=u;renderBag();return}
  pu=null;const i=+u.slice(1);
  if(u[0]==="e")act((d,p)=>{if(i<p.ebag.length)insRand(d.edeck,p.ebag.splice(i,1)[0])});
- else act((d,p)=>{if(i<p.obag.length)insRand(d.odeck,p.obag.splice(i,1)[0])})}
+ else{const oid=me().obag[i];if(oid==null)return;useObj(oid,(d,q,o)=>{const k=q.obag.indexOf(o);if(k<0)return false;q.obag.splice(k,1);insRand(d.odeck,o);return true})}}
 $("bagList").onclick=useItem;$("objList").onclick=useItem;
+function renderMoney(){
+ const p=me();$("bal").textContent=fmt(p.money);$("bal").classList.toggle("neg",p.money<0);
+ $("potl").textContent="Bote: "+fmt(G.pot||0);
+ const sel=$("dest"),prev=sel.value;
+ sel.innerHTML='<option value="bank">Banca</option><option value="pot">Bote</option>'+Object.entries(G.players).filter(([k])=>k!==key).map(([k,q])=>`<option value="${esc(k)}">${esc(q.name)}</option>`).join("");
+ if([...sel.options].some(o=>o.value===prev))sel.value=prev;
+}
+const amount=()=>{const n=Math.floor(+$("amt").value);if(!(n>0)){toast("Escribe una cantidad válida");return 0}return n};
+$("pay").onclick=()=>{const n=amount();if(!n)return;const to=$("dest").value;
+ act((d,q)=>{if(to!=="bank"&&to!=="pot"&&!d.players[to])return;move(d,key,to,n);
+  const who=to==="bank"?"la banca":to==="pot"?"el bote":d.players[to].name;addLog(d,`${q.name} paga ${n} € a ${who}`);
+  if(to!=="bank"&&to!=="pot")notice(d,to,`${q.name} te ha pagado ${n} €`)});$("amt").value="";toast("Pago realizado")};
+$("fromb").onclick=()=>{const n=amount();if(!n)return;act((d,q)=>{move(d,"bank",key,n);addLog(d,`${q.name} cobra ${n} € de la banca`)});$("amt").value="";toast("Cobrado de la banca")};
+$("potc").onclick=()=>{if(!(G.pot>0)){toast("El bote está vacío");return}act((d,q)=>{const n=d.pot;if(n<=0)return;move(d,"pot",key,n);addLog(d,`${q.name} se lleva el bote: ${n} €`)});toast("Has cobrado el bote")};
 
 /* ---------- sesión ---------- */
 let unsub=null,confirmNew=false;
+let alerting=false;
 function onState(d){
  G=d;
  if(!d||!d.players[key]){act(()=>{});return}
@@ -196,6 +285,9 @@ function onState(d){
  if(view===4)obMeta();
  if(view===5)renderBag();
  renderMenuCounts();
+ const nt=d.notices&&d.notices[key];
+ if(nt&&nt.length&&!alerting){alerting=true;
+  modal("AVISO",nt.map(t=>`<p>${esc(t)}</p>`).join("")+'<button data-ok="1">ACEPTAR</button>',()=>{act(x=>{x.notices[key]=(x.notices[key]||[]).slice(nt.length)}).then(()=>{alerting=false});return true})}
 }
 function renderMenuCounts(){const p=me();$("cnt").textContent=`(${p.team.length}/6)`;const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:""}
 async function join(nm,cd,local){
@@ -215,7 +307,7 @@ $("logout").onclick=()=>{if(unsub)unsub();unsub=null;G=null;try{localStorage.rem
 $("newg").onclick=()=>{
  if(!confirmNew){confirmNew=true;$("newg").textContent="¿SEGURO? BORRA TODO";setTimeout(()=>{confirmNew=false;$("newg").textContent="NUEVA PARTIDA"},4000);return}
  confirmNew=false;$("newg").textContent="NUEVA PARTIDA";
- act(d=>{Object.keys(d.players).forEach(k=>{d.players[k]=newPlayer(d.players[k].name)});d.edeck=shuf(range(N*2));d.odeck=shuf(range(M))});toast("Partida reiniciada")};
+ act(d=>{Object.keys(d.players).forEach(k=>{d.players[k]=newPlayer(d.players[k].name)});d.edeck=shuf(range(N*2));d.odeck=shuf(range(M));d.pot=0;d.log=[];d.notices={}});toast("Partida reiniciada")};
 
 /* ---------- pantalla completa y fondo ---------- */
 (function(){const b=$("fs"),d=document,e=d.documentElement;
