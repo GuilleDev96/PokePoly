@@ -1,0 +1,231 @@
+import { P } from "./pokes.js";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js";
+import { makeStore } from "./store.js";
+const $ = id => document.getElementById(id);
+const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
+const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
+const TC={Planta:"#4fa23b",Veneno:"#9b4fb5",Fuego:"#e8651f",Agua:"#3a8fe0",Bicho:"#92a21b",Volador:"#7c93e6",Normal:"#8a8a78",Eléctrico:"#d9a90f",Tierra:"#b58b3e",Lucha:"#b23a30",Psíquico:"#e0508a",Roca:"#9c8a3d",Hielo:"#4fc0c8",Fantasma:"#6a5a9e",Dragón:"#5a45c9"};
+const IC={
+mov:'<path d="M10 16l14 16-14 16M30 16l14 16-14 16" fill="none" stroke="#202028" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+car:'<rect x="9" y="10" width="46" height="44" rx="6" fill="none" stroke="#202028" stroke-width="6"/><path d="M22 10v44M32 10v44M42 10v44" stroke="#202028" stroke-width="5"/>',
+rob:'<image href="rocket.png" x="4" y="6" width="56" height="52" preserveAspectRatio="xMidYMid meet"/>',
+riv:'<path d="M10 22h38l-9-9M54 42H16l9 9" fill="none" stroke="#202028" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+din:'<circle cx="32" cy="32" r="22" fill="#ffd23f" stroke="#202028" stroke-width="5"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="900" font-family="system-ui" fill="#202028">€</text>',
+gas:'<circle cx="32" cy="32" r="22" fill="#ffd23f" stroke="#202028" stroke-width="5"/><path d="M20 32h24" stroke="#202028" stroke-width="7" stroke-linecap="round"/>',
+cap:'<circle cx="32" cy="32" r="24" fill="#fff" stroke="#202028" stroke-width="5"/><path d="M8 32a24 24 0 0 1 48 0z" fill="#e3350d" stroke="#202028" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="#fff" stroke="#202028" stroke-width="5"/>',
+reg:'<rect x="10" y="26" width="44" height="28" rx="3" fill="#fff" stroke="#202028" stroke-width="5"/><rect x="7" y="18" width="50" height="10" rx="3" fill="#fff" stroke="#202028" stroke-width="5"/><path d="M32 18v36" stroke="#202028" stroke-width="5"/><path d="M32 18C20 6 12 14 22 18M32 18C44 6 52 14 42 18" fill="none" stroke="#202028" stroke-width="5" stroke-linecap="round"/>'};
+const CAT={"Movimiento":["mov","#3b82e0","#cfe3ff"],"Cárcel":["rob","#e3350d","#ddd0ee",1],"Robo del Rocket":["rob","#e3350d","#ddd0ee",1,1],"Robo a rival":["riv","#d6352f","#ffd6d2"],"Dinero":["din","#3aa04a","#d3f1c9"],"Gastos":["gas","#e8861f","#ffe3c2"],"Captura":["cap","#c8281a","#ffd9d4"],"Regalo":["reg","#9b59d0","#ecd9fb"]};
+const EV=[["Movimiento","Avanza hasta la Salida y cobra 200 €"],["Movimiento","Avanza hasta el Centro Pokémon"],["Movimiento","Retrocede 3 casillas"],["Movimiento","Avanza hasta la Hierba alta más cercana"],["Movimiento","Viento a favor: tira otra vez"],["Cárcel","¡El Rocket te atrapa! Ve a la Base Rocket sin cobrar Salida"],["Cárcel","Tarjeta para salir de la Base Rocket (la conservas)"],["Robo del Rocket","Pierdes 100 € y van al bote"],["Robo del Rocket","Pierdes un objeto al azar"],["Robo del Rocket","El Team Rocket te roba un Pokémon"],["Robo a rival","Robas un Pokémon a otro jugador"],["Dinero","Torneo local: cobra 100 €"],["Dinero","Tesoro: cobra 50 €"],["Dinero","Cumpleaños: cada jugador te da 20 €"],["Gastos","Mantenimiento: paga 25 € por cada zona tuya"],["Captura","Encuentro doble: si ya tienes el Pokémon o no lo quieres, gasta la carta para generar otro encuentro sin perder el turno"],["Captura","En tu próxima captura tiras dos dados y eliges el mejor"],["Regalo","Roba una carta de Objeto"]];
+const N=EV.length;
+const NAMES={6:"Pase de libertad",15:"Encuentro doble",16:"Dado doble"};
+const OD=[["Piedra evolutiva","Sube 1 rango a uno de tus Pokémon. Con Eevee eliges la forma.",8,"#8e24aa","#ecd5f7",["fire-stone","water-stone","thunder-stone","leaf-stone","moon-stone"]],["Poción","Cura a 1 Pokémon.",7,"#43a047","#d4efd6",["potion"]],["Poké Ball","+1 a tu tirada de captura.",5,"#e53935","#fbd5d3",["poke-ball"]],["Super Ball","+2 a tu tirada de captura.",4,"#1e88e5","#d1e5fa",["great-ball"]],["Pepita de oro","Véndela a la banca por 150 €.",4,"#e0a100","#fdefb8",["nugget"]],["X Ataque","+1 a tu dado en un combate.",3,"#ef6c00","#fde0c4",["x-attack"]],["Ultra Ball","+3 a tu tirada de captura.",2,"#37474f","#d5dbe0",["ultra-ball"]],["Cura total","Cura a todo tu equipo.",2,"#00acc1","#cdeff4",["full-restore"]]];
+
+const OB=[];OD.forEach(o=>{for(let i=0;i<o[2];i++)OB.push({n:o[0],d:o[1],c:o[3],c2:o[4],img:o[5][i%o[5].length]})});
+const M=OB.length;
+const fmt=n=>n.toLocaleString("es-ES")+" €";
+
+/* ---------- estado compartido ---------- */
+let store=null,G=null,name="",key="",code="";
+const range=n=>[...Array(n).keys()];
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const newPlayer=nm=>({name:nm,money:START_MONEY,team:[],ebag:[],obag:[],ehand:null,ohand:null});
+const newGame=()=>({v:1,players:{},edeck:shuf(range(N*2)),odeck:shuf(range(M))});
+const me=()=>G&&G.players[key];
+function act(fn){
+ return store.transact(d=>{d=d||newGame();if(!d.players[key])d.players[key]=newPlayer(name);fn(d,d.players[key]);return d})
+  .catch(e=>{console.error(e);toast("Error de conexión. Reintenta.")});
+}
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
+const used=(d,f,h)=>{const s=new Set();Object.values(d.players).forEach(p=>{p[f].forEach(i=>s.add(i));if(p[h]!=null)s.add(p[h])});return s};
+const insRand=(deck,id)=>deck.splice(Math.floor(Math.random()*Math.max(1,deck.length)),0,id);
+
+/* ---------- utilidades de UI ---------- */
+const byId=id=>P.find(p=>p.id===id);
+const tps=p=>'<div class="tp">'+p.t.map(t=>`<span class="t" style="background:${TC[t]}">${t}</span>`).join("")+'</div>';
+const img=p=>`<img src="sprites/${p.id}.webp" alt="${p.n}" loading="lazy">`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let view="l";
+const TT={1:"CAPTURA",2:"EQUIPO",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA"};
+function show(n){
+ view=n;scrollTo(0,0);
+ ["l",0,1,2,3,4,5].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
+ $("bar").classList.toggle("hid",n===0||n==="l");$("ttl").textContent=TT[n]||"";
+ if(n===1)renderRes();if(n===2)renderTeam();if(n===3)enterEv();if(n===4)enterOb();if(n===5)renderBag(true);if(n===0)renderMenu();
+}
+$("back").onclick=()=>show(0);
+document.querySelector(".menu").onclick=e=>{const b=e.target.closest("[data-v]");if(b)show(+b.dataset.v)};
+
+/* ---------- menú ---------- */
+function renderMenu(){
+ const p=me();if(!p)return;
+ $("cnt").textContent=`(${p.team.length}/6)`;
+ const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
+ const list=Object.entries(G.players);
+ $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em>${fmt(q.money)}</em></div>`).join("");
+ $("mode").textContent=(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
+}
+
+/* ---------- captura ---------- */
+let zone="Bosque",rank=1,last=null;
+const ranksOf=z=>[1,2,3].filter(r=>P.some(p=>p.z===z&&p.r===r));
+function zones(){
+ $("zones").innerHTML=Object.keys(ZN).map(z=>`<button class="z${z===zone?" on":""}" data-z="${z}" style="--zb:linear-gradient(120deg,${ZS[z][1]})">${z}<small>${ZN[z]}</small></button>`).join("");
+ const ok=ranksOf(zone);if(!ok.includes(rank))rank=ok[0];
+ $("ranks").innerHTML=[1,2,3].map(r=>`<button class="rk px${r===rank?" on":""}" data-r="${r}" ${ok.includes(r)?"":"disabled"}>RANGO ${r}</button>`).join("");
+}
+$("zones").onclick=e=>{const b=e.target.closest("[data-z]");if(b){zone=b.dataset.z;zones()}};
+$("ranks").onclick=e=>{const b=e.target.closest("[data-r]");if(b&&!b.disabled){rank=+b.dataset.r;zones()}};
+$("roll").onclick=()=>{const pool=P.filter(p=>p.z===zone&&p.r===rank);last=pool[Math.floor(Math.random()*pool.length)];renderRes()};
+function renderRes(){
+ if(!last){$("res").innerHTML="";return}
+ const p=me(),full=p.team.length>=6,has=p.team.some(t=>t.id===last.id);
+ $("res").innerHTML=`<div class="say px">¡Un ${last.n.toUpperCase()} salvaje apareció!</div><div class="pk">${img(last)}<div class="info"><h2 class="px">${last.n}</h2>${tps(last)}<span class="rb">Rango ${last.r} · ${last.z}</span></div>
+ <div class="act"><button class="p" id="cap" ${full||has?"disabled":""}>${has?"Ya en el equipo":full?"Equipo lleno":"Añadir al equipo"}</button></div></div>`;
+ $("cap").onclick=()=>addPoke(last.id);
+}
+function addPoke(id){act((d,p)=>{if(p.team.length<6&&!p.team.some(t=>t.id===id))p.team.push({id,f:0})})}
+
+/* ---------- equipo ---------- */
+let pend=null;
+function renderTeam(){
+ const p=me();let h="";
+ for(let i=0;i<6;i++){const t=p.team[i],q=t?byId(t.id):null;
+  if(!q){h+='<div class="slot e">LIBRE</div>';continue}
+  h+=`<div class="slot${t.f?" f":""}"><button class="x" data-x="${q.id}" aria-label="Eliminar">✕</button>${img(q)}<b>${q.n}</b>${tps(q)}${t.f?'<span class="fl">DEBILITADO</span>':""}`+
+   (pend===q.id?`<div class="cf">¿Eliminar a ${q.n}?</div><div class="bt"><button class="sm" data-yes="${q.id}">Sí</button><button class="sm" data-no="1">No</button></div>`
+   :`<div class="bt"><button class="sm" data-fa="${q.id}" ${t.f?"disabled":""}>Debilitar</button><button class="sm" data-cu="${q.id}" ${t.f?"":"disabled"}>Curar</button></div>`)+'</div>'}
+ $("team").innerHTML=h;renderList();
+}
+$("team").onclick=e=>{const g=k=>{const b=e.target.closest("["+k+"]");return b?+b.getAttribute(k)||1:0};let id;
+ if(id=g("data-x")){pend=id;renderTeam()}
+ else if(g("data-no")){pend=null;renderTeam()}
+ else if(id=g("data-yes")){pend=null;act((d,p)=>{p.team=p.team.filter(t=>t.id!==id)})}
+ else if(id=g("data-fa")){act((d,p)=>{const t=p.team.find(t=>t.id===id);if(t)t.f=1})}
+ else if(id=g("data-cu")){act((d,p)=>{const t=p.team.find(t=>t.id===id);if(t)t.f=0})}};
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function renderList(){
+ const q=norm($("q").value.trim());if(!q){$("list").innerHTML="";$("msg").textContent="";return}
+ const p=me(),full=p.team.length>=6;
+ const l=P.filter(x=>norm(x.n).includes(q)).sort((a,b)=>a.id-b.id).slice(0,40);
+ $("list").innerHTML=l.map(x=>{const has=p.team.some(t=>t.id===x.id);return `<div class="row">${img(x)}<div><b>${x.n}</b>${tps(x)}</div><button data-add="${x.id}" ${has||full?"disabled":""}>${has?"✓":"Añadir"}</button></div>`}).join("")||'<div class="msg">Sin resultados</div>';
+ $("msg").textContent=full?"Equipo lleno: elimina a alguien para añadir otro.":"";
+}
+$("q").oninput=renderList;
+$("list").onclick=e=>{const b=e.target.closest("[data-add]");if(b&&!b.disabled)addPoke(+b.dataset.add)};
+
+/* ---------- cartas de evento ---------- */
+const deckHTML='<div class="deck"><i></i><i></i><i></i><div class="cb"></div></div>';
+const efaceHTML=c=>{const k=CAT[c[0]];return `<div class="cb"></div><div class="fc${k[3]?" rk":""}" style="--c:${k[1]};--c2:${k[2]}"><div class="hd px">${c[0].toUpperCase()}</div><div class="ic"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tx">${c[1]}</div><div class="ft px">EVENTO</div></div>`};
+const ofaceHTML=o=>`<div class="cb"></div><div class="fc" style="--c:${o.c};--c2:${o.c2}"><div class="hd px">OBJETO</div><div class="ic"><img src="items/${o.img}.png" alt=""></div><div class="tx"><div><b>${o.n}</b><span>${o.d}</span></div></div><div class="ft px">OBJETO</div></div>`;
+function bursts(stg){for(let i=0;i<14;i++){const b=document.createElement("i");b.className="burst";const an=Math.random()*6.28,r=110+Math.random()*60;b.style.setProperty("--x",Math.cos(an)*r+"px");b.style.setProperty("--y",Math.sin(an)*r+"px");stg.appendChild(b)}}
+function putCard(stg,html,anim){stg.innerHTML="";const d=document.createElement("div");d.className="cd shown"+(anim?" go":"");d.innerHTML=html;stg.appendChild(d);if(anim)bursts(stg)}
+const eActs=id=>$("act3").innerHTML=(id%N in NAMES)?'<button class="g px" data-r="use">USAR AHORA</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>':'<button class="px" data-r="use">HECHO</button>';
+function evMeta(msg){
+ const p=me();if(!p)return;
+ $("dk").textContent=msg||("MAZO: "+G.edeck.length+" / "+(N*2-Object.values(G.players).reduce((a,q)=>a+q.ebag.length+(q.ehand!=null?1:0),0)+0));
+ $("draw").disabled=p.ehand!=null||!G.edeck.length;
+}
+function enterEv(){const p=me();
+ if(p.ehand!=null){putCard($("stage"),efaceHTML(EV[p.ehand%N]),false);eActs(p.ehand)}else{$("stage").innerHTML=deckHTML;$("act3").innerHTML=""}
+ evMeta()}
+let drawing=false;
+$("draw").onclick=async()=>{
+ if(drawing)return;const p=me();if(p.ehand!=null||!G.edeck.length)return;drawing=true;$("draw").disabled=true;
+ let id=null;
+ await act((d,q)=>{id=null;if(q.ehand!=null||!d.edeck.length)return;id=d.edeck.pop();q.ehand=id});
+ if(id==null){drawing=false;return}
+ const c=EV[id%N],stg=$("stage");stg.innerHTML=deckHTML;
+ const reveal=()=>{putCard(stg,efaceHTML(c),true);eActs(id);drawing=false;evMeta()};
+ if(CAT[c[0]][4]){const o=document.createElement("div");o.className="rkd";o.innerHTML='<img src="rocket-duo.png" alt="">';document.body.appendChild(o);setTimeout(reveal,1500);setTimeout(()=>o.remove(),2700)}else reveal();
+};
+$("act3").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=me();if(p.ehand==null)return;
+ const save=b.dataset.r==="save";$("act3").innerHTML="";
+ await act((d,q)=>{const id=q.ehand;if(id==null)return;q.ehand=null;if(save)q.ebag.push(id);else insRand(d.edeck,id)});
+ $("stage").innerHTML=deckHTML;evMeta(save?"GUARDADA EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
+$("shuf").onclick=()=>{if(drawing||me().ehand!=null)return;act(d=>{const u=used(d,"ebag","ehand");d.edeck=shuf(range(N*2).filter(i=>!u.has(i)))});$("stage").innerHTML=deckHTML};
+
+/* ---------- cartas de objeto ---------- */
+function obMeta(msg){
+ const p=me();if(!p)return;
+ $("odk").textContent=msg||("MAZO: "+G.odeck.length+" / "+(M-Object.values(G.players).reduce((a,q)=>a+q.obag.length+(q.ohand!=null?1:0),0)));
+ $("odraw").disabled=p.ohand!=null||!G.odeck.length;
+}
+const oActs=()=>$("oact3").innerHTML='<button class="g px" data-r="use">USAR AHORA</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>';
+function enterOb(){const p=me();
+ if(p.ohand!=null){putCard($("ostage"),ofaceHTML(OB[p.ohand]),false);oActs()}else{$("ostage").innerHTML=deckHTML;$("oact3").innerHTML=""}
+ obMeta()}
+let odrawing=false;
+$("odraw").onclick=async()=>{
+ if(odrawing)return;const p=me();if(p.ohand!=null||!G.odeck.length)return;odrawing=true;$("odraw").disabled=true;
+ let id=null;
+ await act((d,q)=>{id=null;if(q.ohand!=null||!d.odeck.length)return;id=d.odeck.pop();q.ohand=id});
+ odrawing=false;if(id==null)return;
+ putCard($("ostage"),ofaceHTML(OB[id]),true);oActs();obMeta()};
+$("oact3").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;const p=me();if(p.ohand==null)return;
+ const save=b.dataset.r==="save";$("oact3").innerHTML="";
+ await act((d,q)=>{const id=q.ohand;if(id==null)return;q.ohand=null;if(save)q.obag.push(id);else insRand(d.odeck,id)});
+ $("ostage").innerHTML=deckHTML;obMeta(save?"GUARDADO EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
+$("oshuf").onclick=()=>{if(odrawing||me().ohand!=null)return;act(d=>{const u=used(d,"obag","ohand");d.odeck=shuf(range(M).filter(i=>!u.has(i)))});$("ostage").innerHTML=deckHTML};
+
+/* ---------- mochila ---------- */
+let pu=null;
+function renderBag(reset){
+ if(reset)pu=null;const p=me();
+ $("bagList").innerHTML=p.ebag.length?p.ebag.map((id,i)=>{const c=EV[id%N],k=CAT[c[0]];
+  return `<div class="it" style="--c:${k[1]};--c2:${k[2]}"><div class="ii"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tt"><b>${NAMES[id%N]}</b><p>${c[1]}</p></div><button data-u="e${i}">${pu==="e"+i?"¿Seguro?":"Usar"}</button></div>`}).join(""):'<div class="emp">No tienes consumibles guardados.</div>';
+ $("objList").innerHTML=p.obag.length?p.obag.map((id,i)=>{const o=OB[id];
+  return `<div class="it" style="--c:${o.c};--c2:${o.c2}"><div class="ii"><img src="items/${o.img}.png" alt=""></div><div class="tt"><b>${o.n}</b><p>${o.d}</p></div><button data-u="o${i}">${pu==="o"+i?"¿Seguro?":"Usar"}</button></div>`}).join(""):'<div class="emp">No tienes objetos guardados.</div>';
+}
+function useItem(e){const b=e.target.closest("[data-u]");if(!b)return;const u=b.dataset.u;
+ if(pu!==u){pu=u;renderBag();return}
+ pu=null;const i=+u.slice(1);
+ if(u[0]==="e")act((d,p)=>{if(i<p.ebag.length)insRand(d.edeck,p.ebag.splice(i,1)[0])});
+ else act((d,p)=>{if(i<p.obag.length)insRand(d.odeck,p.obag.splice(i,1)[0])})}
+$("bagList").onclick=useItem;$("objList").onclick=useItem;
+
+/* ---------- sesión ---------- */
+let unsub=null,confirmNew=false;
+function onState(d){
+ G=d;
+ if(!d||!d.players[key]){act(()=>{});return}
+ if(view==="l"){show(0);return}
+ if(view===0)renderMenu();
+ if(view===1)renderRes();
+ if(view===2)renderTeam();
+ if(view===3)evMeta();
+ if(view===4)obMeta();
+ if(view===5)renderBag();
+ renderMenuCounts();
+}
+function renderMenuCounts(){const p=me();$("cnt").textContent=`(${p.team.length}/6)`;const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:""}
+async function join(nm,cd,local){
+ name=nm.trim();key=name.toLowerCase();code=cd.trim().toLowerCase();
+ store=await makeStore(FIREBASE_CONFIG,code,local);
+ if(unsub)unsub();unsub=store.sub(onState);
+ if(!QP.get("n"))try{localStorage.setItem("ap_name",name);localStorage.setItem("ap_code",code)}catch(e){}
+}
+const QP=new URLSearchParams(location.search),local=QP.has("local");
+$("go").onclick=async()=>{
+ const nm=$("nm").value.trim(),cd=$("cd").value.trim();
+ if(!nm||!cd||!/^[\wáéíóúñü\s-]+$/i.test(nm)||!/^[\w-]+$/.test(cd)){$("lerr").textContent="Escribe un nombre y un código (solo letras, números o guiones en el código).";return}
+ $("lerr").textContent="";$("go").disabled=true;
+ try{await join(nm,cd,local)}catch(e){console.error(e);$("lerr").textContent="No se pudo conectar con Firebase. Revisa la conexión.";$("go").disabled=false}
+};
+$("logout").onclick=()=>{if(unsub)unsub();unsub=null;G=null;try{localStorage.removeItem("ap_name")}catch(e){}$("go").disabled=false;show("l")};
+$("newg").onclick=()=>{
+ if(!confirmNew){confirmNew=true;$("newg").textContent="¿SEGURO? BORRA TODO";setTimeout(()=>{confirmNew=false;$("newg").textContent="NUEVA PARTIDA"},4000);return}
+ confirmNew=false;$("newg").textContent="NUEVA PARTIDA";
+ act(d=>{Object.keys(d.players).forEach(k=>{d.players[k]=newPlayer(d.players[k].name)});d.edeck=shuf(range(N*2));d.odeck=shuf(range(M))});toast("Partida reiniciada")};
+
+/* ---------- pantalla completa y fondo ---------- */
+(function(){const b=$("fs"),d=document,e=d.documentElement;
+const ic=on=>$("fsi").innerHTML=on?'<path d="M7 2v5H2M16 7h-5V2M11 16v-5h5M2 11h5v5"/>':'<path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/>';
+const cur=()=>d.fullscreenElement||d.webkitFullscreenElement;
+b.onclick=async()=>{try{if(cur()){await(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(x){b.title="Tu navegador no permite pantalla completa aquí";b.style.background="#ffd23f"}};
+["fullscreenchange","webkitfullscreenchange"].forEach(n=>d.addEventListener(n,()=>ic(!!cur())));})();
+(function(){const c=$("bgb");for(let i=0;i<26;i++){const d=document.createElement("div");d.className="sp";d.style.cssText=`left:${Math.random()*96}%;top:${Math.random()*96}%;animation-duration:${2.5+Math.random()*3.5}s;animation-delay:-${Math.random()*6}s`;c.appendChild(d)}})();
+
+zones();
+show("l");
+try{const n=QP.get("n")||localStorage.getItem("ap_name"),c=QP.get("c")||localStorage.getItem("ap_code");if(n)$("nm").value=n;if(c)$("cd").value=c;
+ if(n&&c){join(n,c,local).catch(()=>{})}}catch(e){}
