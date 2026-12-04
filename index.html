@@ -158,6 +158,13 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 #turnb{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#202028;color:#fff;padding:8px 12px;font-size:9px;line-height:1.6;border-bottom:3px solid #ffd23f}
 #turnb.me{background:#ffd23f;color:#202028;border-bottom-color:#202028}
 #turnb button{padding:8px 10px;border:3px solid #202028;border-radius:8px;background:#fff;color:#202028;font-size:9px;box-shadow:0 3px 0 #202028;flex:none}
+.gy{background:var(--gb);border:4px solid #202028;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:inset 0 0 0 2px #fff,0 4px 0 #0005;cursor:pointer}
+.gh{display:flex;align-items:center;gap:12px}.gh .md{width:44px;height:44px;image-rendering:auto;flex:none}.gn{flex:1;min-width:0}.gn b{display:block;font-size:16px}.gn small{font-size:12px;opacity:.75;font-weight:700}
+.gc{font-size:18px;font-weight:900;color:#4ab14a}.lgi2{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;background:#7a6bd6;color:#fff;border-radius:50%;font-size:14px}
+.gt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.gp{background:#fff;border:3px solid #202028;border-radius:8px;padding:6px 2px;text-align:center}
+.gp img{width:64px;height:64px;image-rendering:pixelated;display:block;margin:0 auto}.gp b{display:block;font-size:12px;text-transform:uppercase}.gp small{font-size:11px;font-weight:700;opacity:.7}.gp .tp{justify-content:center}
+#medals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mdb{background:var(--gb);border:3px solid #202028;border-radius:10px;padding:8px 2px;box-shadow:0 3px 0 #202028;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mdb .md{width:48px;height:48px;filter:grayscale(1) brightness(.6);opacity:.55;transition:.2s}.mdb.on .md{filter:none;opacity:1}.mdb small{font-size:11px;font-weight:800}
 .pn{font-size:12px;color:#b3261e;font-weight:800;margin-top:8px}
 .mdl{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
 .mdl .box{width:100%;max-width:380px}.mdl h3{margin:0 0 10px;font-size:11px;line-height:1.6}
@@ -185,6 +192,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <button class="mi" data-v="1" style="--c:#e3350d">Captura</button>
 <button class="mi" data-v="2" style="--c:#4ab14a">Equipo <span id="cnt"></span></button>
 <button class="mi" data-v="5" style="--c:#f09a2a">Mochila <span id="cnt2"></span></button>
+<button class="mi" data-v="6" style="--c:#7a6bd6">Gimnasios y Liga</button>
 </div>
 <div class="lbl px">JUGADORES</div>
 <div id="plist"></div>
@@ -197,6 +205,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <div class="lbl px">Zona de la casilla</div><div class="zones" id="zones"></div>
 <div class="lbl px">Rango de la casilla</div><div class="ranks" id="ranks"></div>
 <button class="roll px" id="roll">TIRADA DE ENCUENTRO</button>
+<button class="roll px" id="leg" style="background:linear-gradient(#ffd23f,#f0a21a)">ENCUENTRO LEGENDARIO</button>
 <div class="res" id="res"></div>
 </section>
 <section id="v2" class="hid">
@@ -221,6 +230,8 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <button class="sm2 px" id="oshuf">BARAJAR MAZO</button>
 </section>
 <section id="v5" class="hid">
+<div class="lbl px">MEDALLAS</div>
+<div id="medals"></div>
 <div class="lbl px">CONSUMIBLES</div>
 <div id="bagList"></div>
 <div class="lbl px">OBJETOS</div>
@@ -235,9 +246,12 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <button class="sm2 px" id="fromb">COBRAR DE LA BANCA</button>
 </div>
 </section>
+<section id="v6" class="hid">
+<div id="gyList"></div>
+</section>
 </main>
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500006"></script>
+<script type="module" src="app.js?v=1796500008"></script>
 </body></html>

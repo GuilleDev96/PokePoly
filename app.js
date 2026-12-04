@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500006";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500006";
-import { makeStore } from "./store.js?v=1796500006";
+import { P } from "./pokes.js?v=1796500008";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500008";
+import { makeStore } from "./store.js?v=1796500008";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -49,17 +49,23 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const insRand=(deck,id)=>deck.splice(Math.floor(Math.random()*Math.max(1,deck.length)),0,id);
 
 /* ---------- utilidades de UI ---------- */
-const byId=id=>P.find(p=>p.id===id);
+
+const BD=["Roca","Cascada","Trueno","Arcoíris","Alma","Pantano","Volcán","Tierra"];
+const GY=[["Brock","Ciudad Plateada","Roca",0,[74,95]],["Misty","Ciudad Celeste","Agua",1,[120,121]],["Sabrina","Ciudad Azafrán","Psíquico",5,[64,122,65]],["Erika","Ciudad Azulona","Planta",3,[71,114,45]],["Teniente Surge","Ciudad Carmín","Eléctrico",2,[100,25,26]],["Koga","Ciudad Fucsia","Veneno",4,[109,89,110,49]],["Blaine","Isla Canela","Fuego",6,[58,77,78,59]],["Giovanni","Ciudad Verde","Tierra",7,[111,51,31,34,112]]];
+const MO=GY.map(g=>g[3]);
+const LG=[["Lorelei","Hielo",[87,91,80,124,131]],["Bruno","Lucha",[95,107,106,68]],["Agatha","Fantasma",[94,42,93,24,92]],["Lance","Dragón",[130,148,142,149]],["Campeón Azul","Todos los tipos",[18,65,112,130,59,103]]];
+const LEG=[{id:144,n:"Articuno",t:["Hielo","Volador"],z:"Legendario",r:3,leg:1},{id:145,n:"Zapdos",t:["Eléctrico","Volador"],z:"Legendario",r:3,leg:1},{id:146,n:"Moltres",t:["Fuego","Volador"],z:"Legendario",r:3,leg:1},{id:150,n:"Mewtwo",t:["Psíquico"],z:"Legendario",r:3,leg:1},{id:151,n:"Mew",t:["Psíquico"],z:"Legendario",r:3,leg:1}];
+const byId=id=>P.find(p=>p.id===id)||LEG.find(p=>p.id===id);
 const tps=p=>'<div class="tp">'+p.t.map(t=>`<span class="t" style="background:${TC[t]}">${t}</span>`).join("")+'</div>';
 const img=p=>`<img src="sprites/${p.id}.webp" alt="${p.n}" loading="lazy">`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let view="l";
-const TT={1:"CAPTURA",2:"EQUIPO",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA"};
+const TT={1:"CAPTURA",2:"EQUIPO",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA",6:"GIMNASIOS Y LIGA"};
 function show(n){
  view=n;scrollTo(0,0);
- ["l",0,1,2,3,4,5].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
+ ["l",0,1,2,3,4,5,6].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
  $("bar").classList.toggle("hid",n===0||n==="l");$("ttl").textContent=TT[n]||"";
- if(n===1)renderRes();if(n===2)renderTeam();if(n===3)enterEv();if(n===4)enterOb();if(n===5)renderBag(true);if(n===0)renderMenu();
+ if(n===1)renderRes();if(n===2)renderTeam();if(n===3)enterEv();if(n===4)enterOb();if(n===5)renderBag(true);if(n===6)renderGym();if(n===0)renderMenu();
  renderTurn();
 }
 $("back").onclick=()=>show(0);
@@ -128,11 +134,16 @@ function zones(){
 $("zones").onclick=e=>{const b=e.target.closest("[data-z]");if(b){zone=b.dataset.z;zones()}};
 $("ranks").onclick=e=>{const b=e.target.closest("[data-r]");if(b&&!b.disabled){rank=+b.dataset.r;zones()}};
 $("roll").onclick=()=>{if(G.turn!==key){toast("Solo puedes capturar en tu turno");return}const pool=P.filter(p=>p.z===zone&&p.r===rank);last=pool[Math.floor(Math.random()*pool.length)];renderRes()};
+$("leg").onclick=()=>{if(G.turn!==key){toast("Solo puedes capturar en tu turno");return}
+ const own=new Set();Object.values(G.players).forEach(q=>q.team.forEach(t=>own.add(t.id)));
+ const pool=LEG.filter(l=>!own.has(l.id));if(!pool.length){toast("Todos los legendarios ya tienen dueño");return}
+ last=pool[Math.floor(Math.random()*pool.length)];renderRes()};
 function renderRes(){
  if(!last){$("res").innerHTML="";return}
  const p=me(),full=p.team.length>=6,has=p.team.some(t=>t.id===last.id);
- $("res").innerHTML=`<div class="say px">¡Un ${last.n.toUpperCase()} salvaje apareció!</div><div class="pk">${img(last)}<div class="info"><h2 class="px">${last.n}</h2>${tps(last)}<span class="rb">Rango ${last.r} · ${last.z}</span></div>
- <div class="act"><button class="p" id="cap" ${full||has?"disabled":""}>${has?"Ya en el equipo":full?"Equipo lleno":"Añadir al equipo"}</button></div></div>`;
+ const own=last.leg?Object.values(G.players).find(q=>q!==p&&q.team.some(t=>t.id===last.id)):null;
+ $("res").innerHTML=`<div class="say px">¡Un ${last.n.toUpperCase()} salvaje apareció!</div><div class="pk">${img(last)}<div class="info"><h2 class="px">${last.n}</h2>${tps(last)}<span class="rb">${last.leg?"LEGENDARIO":"Rango "+last.r+" · "+last.z}</span></div>
+ <div class="act"><button class="p" id="cap" ${full||has||own?"disabled":""}>${has?"Ya en el equipo":own?"Ya lo tiene "+esc(own.name):full?"Equipo lleno":"Añadir al equipo"}</button></div></div>`;
  $("cap").onclick=()=>addPoke(last.id);
 }
 function addPoke(id){act((d,p)=>{if(p.team.length<6&&!p.team.some(t=>t.id===id))p.team.push({id,f:0})})}
@@ -299,8 +310,25 @@ $("oshuf").onclick=()=>{if(odrawing||me().ohand!=null)return;act(d=>{const u=use
 
 /* ---------- mochila ---------- */
 let pu=null;
+/* ---------- gimnasios y liga ---------- */
+let gyOpen=null;
+const medalImg=i=>`<img class="md" src="badges/${i+1}.png" alt="Medalla ${BD[i]}">`;
+function teamHTML(ids){return '<div class="gt">'+ids.map(id=>{const q=byId(id);return `<div class="gp">${img(q)}<b>${q.n}</b>${tps(q)}<small>Rango ${q.r}</small></div>`}).join("")+'</div>'}
+function renderGym(){
+ const p=me(),md=p.medals||[];
+ const row=(k,h,body)=>`<div class="gy${gyOpen===k?" open":""}" data-g="${k}">${h}${gyOpen===k?body:""}</div>`;
+ let h=GY.map((g,i)=>row("g"+i,`<div class="gh">${medalImg(g[3])}<div class="gn"><b>${g[0]}</b><small>${g[1]} · ${g[2]}</small></div><span class="gc">${md.includes(g[3])?"✓":"▾"}</span></div>`,teamHTML(g[4]))).join("");
+ h+=`<div class="lbl px">LIGA POKÉMON</div><div class="emp">${md.length>=8?"¡Tienes las 8 medallas! Ya puedes retar a la Liga.":"Necesitas las 8 medallas ("+md.length+"/8)."}</div>`;
+ h+=LG.map((g,i)=>row("l"+i,`<div class="gh"><div class="lgi2 px">${i<4?i+1:"★"}</div><div class="gn"><b>${g[0]}</b><small>${g[1]}</small></div><span class="gc">▾</span></div>`,teamHTML(g[2]))).join("");
+ $("gyList").innerHTML=h}
+$("gyList").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;const k=b.dataset.g;gyOpen=gyOpen===k?null:k;renderGym()};
+function renderMedals(){
+ const md=me().medals||[];
+ $("medals").innerHTML=MO.map(i=>{const n=BD[i];return `<button class="mdb${md.includes(i)?" on":""}" data-m="${i}" aria-label="Medalla ${n}">${medalImg(i)}<small>${n}</small></button>`}).join("")}
+$("medals").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const i=+b.dataset.m;
+ act((d,q)=>{q.medals=q.medals||[];const k=q.medals.indexOf(i);if(k>=0)q.medals.splice(k,1);else{q.medals.push(i);addLog(d,`${q.name} gana la Medalla ${BD[i]}`)}})};
 function renderBag(reset){
- if(reset)pu=null;const p=me();renderMoney();
+ if(reset)pu=null;const p=me();renderMoney();renderMedals();
  $("bagList").innerHTML=p.ebag.length?p.ebag.map((id,i)=>{const c=EV[id%N],k=CAT[c[0]];
   return `<div class="it" style="--c:${k[1]};--c2:${k[2]}"><div class="ii"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tt"><b>${NAMES[id%N]}</b><p>${c[1]}</p></div><button data-u="e${i}">${pu==="e"+i?"¿Seguro?":"Usar"}</button></div>`}).join(""):'<div class="emp">No tienes consumibles guardados.</div>';
  $("objList").innerHTML=p.obag.length?p.obag.map((id,i)=>{const o=OB[id];
@@ -345,6 +373,7 @@ function onState(d){
  if(view===3)evMeta();
  if(view===4)obMeta();
  if(view===5)renderBag();
+ if(view===6)renderGym();
  renderMenuCounts();renderTurn();
  const nt=d.notices&&d.notices[key];
  if(nt&&nt.length&&!alerting){alerting=true;
