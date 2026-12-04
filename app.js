@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500005";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500005";
-import { makeStore } from "./store.js?v=1796500005";
+import { P } from "./pokes.js?v=1796500006";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500006";
+import { makeStore } from "./store.js?v=1796500006";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -77,16 +77,24 @@ function renderTurn(){
 }
 $("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")});
 
-let ordTmp=null;
-function ordModal(){
- document.querySelectorAll(".mdl.ord").forEach(m=>m.remove());
- const rows=ordTmp.map((k,i)=>`<div class="ordr"><b>${i+1}. ${esc(G.players[k].name)}</b><button data-up="${i}" ${i?"":"disabled"}>▲</button><button data-dn="${i}" ${i<ordTmp.length-1?"":"disabled"}>▼</button></div>`).join("");
- const m=modal("ORDEN DE TURNOS",`<p>Ordena a los jugadores según la tirada de dado físico.</p>${rows}<button data-ok="1">GUARDAR Y EMPEZAR</button><button data-no="1">CANCELAR</button>`,(b)=>{
-  if(b.dataset.up!=null||b.dataset.dn!=null){const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;[ordTmp[i],ordTmp[j]]=[ordTmp[j],ordTmp[i]];ordModal();return true}
-  if(b.dataset.ok){const o=ordTmp.slice();act((d,q)=>{const keep=o.filter(k=>d.players[k]);Object.keys(d.players).forEach(k=>{if(!keep.includes(k))keep.push(k)});d.order=keep;d.turn=keep[0];addLog(d,"Orden de turnos: "+keep.map(k=>d.players[k].name).join(" → "));keep.forEach(k=>notice(d,k,k===keep[0]?"¡Empieza tu turno!":"Nuevo orden de turnos"))});toast("Orden guardado");return true}
-  return true});
- m.classList.add("ord")}
-$("ordb").onclick=()=>{ordTmp=(G.order||Object.keys(G.players)).filter(k=>G.players[k]);ordModal()};
+
+let dragging=false;
+$("plist").addEventListener("pointerdown",e=>{
+ const g=e.target.closest(".grip");if(!g)return;e.preventDefault();
+ const row=g.closest(".pl"),pl=$("plist");dragging=true;row.classList.add("drag");g.setPointerCapture(e.pointerId);
+ const move=ev=>{
+  const rows=[...pl.children].filter(r=>r!==row);
+  const y=ev.clientY;let before=null;
+  for(const r of rows){const b=r.getBoundingClientRect();if(y<b.top+b.height/2){before=r;break}}
+  const rb=row.getBoundingClientRect();
+  if(before!==row.nextElementSibling){pl.insertBefore(row,before)}
+  };
+ const up=()=>{
+  g.removeEventListener("pointermove",move);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);
+  row.classList.remove("drag");
+  const o=[...pl.children].map(r=>r.dataset.k);
+  act((d,q)=>{const keep=o.filter(k=>d.players[k]);Object.keys(d.players).forEach(k=>{if(!keep.includes(k))keep.push(k)});d.order=keep;if(!(d.log||[]).length)d.turn=keep[0]}).then(()=>{dragging=false;renderMenu()},()=>{dragging=false;renderMenu()})};
+ g.addEventListener("pointermove",move);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)});
 let delPend=null,joined=false;
 $("plist").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;const k=b.dataset.del;
  if(delPend!==k){delPend=k;renderMenu();setTimeout(()=>{if(delPend===k){delPend=null;if(view===0)renderMenu()}},4000);return}
@@ -103,8 +111,8 @@ function renderMenu(){
  const p=me();if(!p)return;
  $("cnt").textContent=`(${p.team.length}/6)`;
  const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
- const list=Object.entries(G.players);
- $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em><button class="del${delPend===k?" on":""}" data-del="${esc(k)}" aria-label="Eliminar jugador">${delPend===k?"¿Seguro?":'<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M2 12a10 10 0 0 1 20 0z" fill="#d6352f" stroke="#202028" stroke-width="2"/><path d="M2 12h20" stroke="#202028" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M10.4 10.4l3.2 3.2M13.6 10.4l-3.2 3.2" stroke="#d6352f" stroke-width="1.8" stroke-linecap="round"/></svg>'}</button></div>`).join("");
+ const list=(G.order||Object.keys(G.players)).filter(k=>G.players[k]).map(k=>[k,G.players[k]]);
+ if(!dragging)$("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}" data-k="${esc(k)}"><span class="grip" aria-label="Arrastrar para ordenar">⠿</span><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em><button class="del${delPend===k?" on":""}" data-del="${esc(k)}" aria-label="Eliminar jugador">${delPend===k?"¿Seguro?":'<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M2 12a10 10 0 0 1 20 0z" fill="#d6352f" stroke="#202028" stroke-width="2"/><path d="M2 12h20" stroke="#202028" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M10.4 10.4l3.2 3.2M13.6 10.4l-3.2 3.2" stroke="#d6352f" stroke-width="1.8" stroke-linecap="round"/></svg>'}</button></div>`).join("");
  $("logl").innerHTML=(G.log||[]).length?G.log.map(t=>`<div class="lgi">${esc(t)}</div>`).join(""):'<div class="emp">Aún no ha pasado nada.</div>';
  $("mode").textContent=(G.pot?"BOTE: "+fmt(G.pot)+" · ":"")+(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
 }
