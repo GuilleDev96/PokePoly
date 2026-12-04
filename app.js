@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796411662";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796411662";
-import { makeStore } from "./store.js?v=1796411662";
+import { P } from "./pokes.js?v=1796500001";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500001";
+import { makeStore } from "./store.js?v=1796500001";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -213,7 +213,7 @@ $("draw").onclick=async()=>{
  if(id==null){drawing=false;return}
  const c=EV[id%N],stg=$("stage");stg.innerHTML=deckHTML;
  const reveal=()=>{putCard(stg,efaceHTML(c),true);eActs(id);drawing=false;evMeta()};
- if(CAT[c[0]][4]){const o=document.createElement("div");o.className="rkd";o.innerHTML='<img src="rocket-duo.png" alt="">';document.body.appendChild(o);setTimeout(reveal,1500);setTimeout(()=>o.remove(),2700)}else reveal();
+ if(CAT[c[0]][4]){const o=document.createElement("div");o.className="rkd";o.innerHTML='<img src="rocket-spiral.jpg" alt="">';document.body.appendChild(o);setTimeout(reveal,1500);setTimeout(()=>o.remove(),2700)}else reveal();
 };
 $("act3").onclick=async e=>{
  const st=e.target.closest("[data-s]");
