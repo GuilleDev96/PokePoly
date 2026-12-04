@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=20261204a";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=20261204a";
-import { makeStore } from "./store.js?v=20261204a";
+import { P } from "./pokes.js?v=1796411662";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796411662";
+import { makeStore } from "./store.js?v=1796411662";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -75,12 +75,24 @@ function renderTurn(){
  $("pass").classList.toggle("hid",!mine);
 }
 $("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")});
+let delPend=null,joined=false;
+$("plist").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;const k=b.dataset.del;
+ if(delPend!==k){delPend=k;renderMenu();setTimeout(()=>{if(delPend===k){delPend=null;if(view===0)renderMenu()}},4000);return}
+ delPend=null;removePlayer(k)};
+function removePlayer(k){
+ act((d)=>{const v=d.players[k];if(!v)return;
+  v.ebag.forEach(i=>insRand(d.edeck,i));if(v.ehand!=null)insRand(d.edeck,v.ehand);
+  v.obag.forEach(i=>insRand(d.odeck,i));if(v.ohand!=null)insRand(d.odeck,v.ohand);
+  const o=d.order,ix=o.indexOf(k);delete d.players[k];delete d.notices[k];d.order=o.filter(x=>x!==k);
+  if(d.turn===k)d.turn=d.order.length?d.order[ix%d.order.length]:null;
+  addLog(d,`${v.name} ha sido eliminado de la partida`)});
+}
 function renderMenu(){
  const p=me();if(!p)return;
  $("cnt").textContent=`(${p.team.length}/6)`;
  const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
  const list=Object.entries(G.players);
- $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em></div>`).join("");
+ $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em><button class="del${delPend===k?" on":""}" data-del="${esc(k)}" aria-label="Eliminar jugador">${delPend===k?"¿Seguro?":"✕"}</button></div>`).join("");
  $("logl").innerHTML=(G.log||[]).length?G.log.map(t=>`<div class="lgi">${esc(t)}</div>`).join(""):'<div class="emp">Aún no ha pasado nada.</div>';
  $("mode").textContent=(G.pot?"BOTE: "+fmt(G.pot)+" · ":"")+(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
 }
@@ -300,7 +312,12 @@ let unsub=null,confirmNew=false;
 let alerting=false;
 function onState(d){
  G=d;
- if(!d||!d.players[key]){act(()=>{});return}
+ if(!d){act(()=>{});return}
+ if(!d.players[key]){
+  if(joined){joined=false;leave();modal("AVISO","<p>Has salido de la partida (te han eliminado).</p><button>ACEPTAR</button>",()=>true)}
+  else act(()=>{});
+  return}
+ joined=true;
  if(view==="l"){show(0);return}
  if(view===0)renderMenu();
  if(view===1)renderRes();
@@ -315,7 +332,7 @@ function onState(d){
 }
 function renderMenuCounts(){const p=me();$("cnt").textContent=`(${p.team.length}/6)`;const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:""}
 async function join(nm,cd,local){
- name=nm.trim();key=name.toLowerCase();code=cd.trim().toLowerCase();
+ joined=false;name=nm.trim();key=name.toLowerCase();code=cd.trim().toLowerCase();
  store=await makeStore(FIREBASE_CONFIG,code,local);
  if(unsub)unsub();unsub=store.sub(onState);
  if(!QP.get("n"))try{localStorage.setItem("ap_name",name);localStorage.setItem("ap_code",code);sessionStorage.setItem("ap_name",name);sessionStorage.setItem("ap_code",code)}catch(e){}
@@ -327,7 +344,8 @@ $("go").onclick=async()=>{
  $("lerr").textContent="";$("go").disabled=true;
  try{await join(nm,cd,local)}catch(e){console.error(e);$("lerr").textContent="No se pudo conectar con Firebase. Revisa la conexión.";$("go").disabled=false}
 };
-$("logout").onclick=()=>{if(unsub)unsub();unsub=null;G=null;try{sessionStorage.removeItem("ap_name")}catch(e){}$("go").disabled=false;show("l")};
+function leave(){joined=false;if(unsub)unsub();unsub=null;G=null;try{sessionStorage.removeItem("ap_name")}catch(e){}$("go").disabled=false;show("l")}
+$("logout").onclick=leave;
 $("newg").onclick=()=>{
  if(!confirmNew){confirmNew=true;$("newg").textContent="¿SEGURO? BORRA TODO";setTimeout(()=>{confirmNew=false;$("newg").textContent="NUEVA PARTIDA"},4000);return}
  confirmNew=false;$("newg").textContent="NUEVA PARTIDA";
