@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500003";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500003";
-import { makeStore } from "./store.js?v=1796500003";
+import { P } from "./pokes.js?v=1796500005";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500005";
+import { makeStore } from "./store.js?v=1796500005";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -73,8 +73,20 @@ function renderTurn(){
  b.classList.remove("hid");b.classList.toggle("me",mine);
  $("turnt").textContent=mine?"¡ES TU TURNO!":"TURNO DE "+G.players[G.turn].name.toUpperCase();
  $("pass").classList.toggle("hid",!mine);
+ ["roll","draw","odraw"].forEach(i=>$(i).classList.toggle("noturn",!mine));
 }
 $("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")});
+
+let ordTmp=null;
+function ordModal(){
+ document.querySelectorAll(".mdl.ord").forEach(m=>m.remove());
+ const rows=ordTmp.map((k,i)=>`<div class="ordr"><b>${i+1}. ${esc(G.players[k].name)}</b><button data-up="${i}" ${i?"":"disabled"}>▲</button><button data-dn="${i}" ${i<ordTmp.length-1?"":"disabled"}>▼</button></div>`).join("");
+ const m=modal("ORDEN DE TURNOS",`<p>Ordena a los jugadores según la tirada de dado físico.</p>${rows}<button data-ok="1">GUARDAR Y EMPEZAR</button><button data-no="1">CANCELAR</button>`,(b)=>{
+  if(b.dataset.up!=null||b.dataset.dn!=null){const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;[ordTmp[i],ordTmp[j]]=[ordTmp[j],ordTmp[i]];ordModal();return true}
+  if(b.dataset.ok){const o=ordTmp.slice();act((d,q)=>{const keep=o.filter(k=>d.players[k]);Object.keys(d.players).forEach(k=>{if(!keep.includes(k))keep.push(k)});d.order=keep;d.turn=keep[0];addLog(d,"Orden de turnos: "+keep.map(k=>d.players[k].name).join(" → "));keep.forEach(k=>notice(d,k,k===keep[0]?"¡Empieza tu turno!":"Nuevo orden de turnos"))});toast("Orden guardado");return true}
+  return true});
+ m.classList.add("ord")}
+$("ordb").onclick=()=>{ordTmp=(G.order||Object.keys(G.players)).filter(k=>G.players[k]);ordModal()};
 let delPend=null,joined=false;
 $("plist").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;const k=b.dataset.del;
  if(delPend!==k){delPend=k;renderMenu();setTimeout(()=>{if(delPend===k){delPend=null;if(view===0)renderMenu()}},4000);return}
@@ -107,7 +119,7 @@ function zones(){
 }
 $("zones").onclick=e=>{const b=e.target.closest("[data-z]");if(b){zone=b.dataset.z;zones()}};
 $("ranks").onclick=e=>{const b=e.target.closest("[data-r]");if(b&&!b.disabled){rank=+b.dataset.r;zones()}};
-$("roll").onclick=()=>{const pool=P.filter(p=>p.z===zone&&p.r===rank);last=pool[Math.floor(Math.random()*pool.length)];renderRes()};
+$("roll").onclick=()=>{if(G.turn!==key){toast("Solo puedes capturar en tu turno");return}const pool=P.filter(p=>p.z===zone&&p.r===rank);last=pool[Math.floor(Math.random()*pool.length)];renderRes()};
 function renderRes(){
  if(!last){$("res").innerHTML="";return}
  const p=me(),full=p.team.length>=6,has=p.team.some(t=>t.id===last.id);
@@ -207,7 +219,7 @@ function enterEv(){const p=me();
  evMeta()}
 let drawing=false;
 $("draw").onclick=async()=>{
- if(drawing)return;const p=me();if(p.ehand!=null||!G.edeck.length)return;drawing=true;$("draw").disabled=true;
+ if(G.turn!==key){toast("Solo puedes robar carta en tu turno");return}if(drawing)return;const p=me();if(p.ehand!=null||!G.edeck.length)return;drawing=true;$("draw").disabled=true;
  let id=null;
  await act((d,q)=>{id=null;if(q.ehand!=null||!d.edeck.length)return;id=d.edeck.pop();q.ehand=id});
  if(id==null){drawing=false;return}
@@ -263,7 +275,7 @@ function enterOb(){const p=me();
  obMeta()}
 let odrawing=false;
 $("odraw").onclick=async()=>{
- if(odrawing)return;const p=me();if(p.ohand!=null||!G.odeck.length)return;odrawing=true;$("odraw").disabled=true;
+ if(G.turn!==key){toast("Solo puedes robar carta en tu turno");return}if(odrawing)return;const p=me();if(p.ohand!=null||!G.odeck.length)return;odrawing=true;$("odraw").disabled=true;
  let id=null;
  await act((d,q)=>{id=null;if(q.ohand!=null||!d.odeck.length)return;id=d.odeck.pop();q.ohand=id});
  odrawing=false;if(id==null)return;
