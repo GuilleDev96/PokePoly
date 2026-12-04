@@ -151,6 +151,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 .stp{display:flex;align-items:center;gap:10px;background:var(--gb);border:3px solid #202028;border-radius:10px;padding:6px 10px;font-weight:800}
 .stp button{width:36px;height:36px;border:3px solid #202028;border-radius:8px;background:#ffd23f;font-size:20px;font-weight:900;padding:0;flex:none;color:var(--ink);text-shadow:none;box-shadow:none}
 .stp b{font-size:20px;min-width:24px;text-align:center}.stp span{font-size:13px;color:#44444f}
+#turnb.hid{display:none}
 #turnb{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#202028;color:#fff;padding:8px 12px;font-size:9px;line-height:1.6;border-bottom:3px solid #ffd23f}
 #turnb.me{background:#ffd23f;color:#202028;border-bottom-color:#202028}
 #turnb button{padding:8px 10px;border:3px solid #202028;border-radius:8px;background:#fff;color:#202028;font-size:9px;box-shadow:0 3px 0 #202028;flex:none}
@@ -232,5 +233,8 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 </div>
 </section>
 </main>
-<script type="module" src="app.js"></script>
+<script>
+addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
+</script>
+<script type="module" src="app.js?v=20261204a"></script>
 </body></html>
