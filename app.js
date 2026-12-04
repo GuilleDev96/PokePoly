@@ -29,10 +29,10 @@ let store=null,G=null,name="",key="",code="";
 const range=n=>[...Array(n).keys()];
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const newPlayer=nm=>({name:nm,money:START_MONEY,team:[],ebag:[],obag:[],ehand:null,ohand:null});
-const newGame=()=>({v:1,players:{},pot:0,log:[],notices:{},edeck:shuf(range(N*2)),odeck:shuf(range(M))});
+const newGame=()=>({v:1,players:{},order:[],turn:null,pot:0,log:[],notices:{},edeck:shuf(range(N*2)),odeck:shuf(range(M))});
 const me=()=>G&&G.players[key];
 function act(fn){
- return store.transact(d=>{d=d||newGame();d.pot=d.pot||0;d.log=d.log||[];d.notices=d.notices||{};if(!d.players[key])d.players[key]=newPlayer(name);fn(d,d.players[key]);return d})
+ return store.transact(d=>{d=d||newGame();d.pot=d.pot||0;d.log=d.log||[];d.notices=d.notices||{};d.order=(d.order||Object.keys(d.players)).filter(k=>d.players[k]);if(!d.players[key])d.players[key]=newPlayer(name);if(!d.order.includes(key))d.order.push(key);if(!d.turn||!d.players[d.turn])d.turn=d.order[0];fn(d,d.players[key]);return d})
   .catch(e=>{console.error(e);toast("Error de conexión. Reintenta.")});
 }
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
@@ -60,17 +60,27 @@ function show(n){
  ["l",0,1,2,3,4,5].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
  $("bar").classList.toggle("hid",n===0||n==="l");$("ttl").textContent=TT[n]||"";
  if(n===1)renderRes();if(n===2)renderTeam();if(n===3)enterEv();if(n===4)enterOb();if(n===5)renderBag(true);if(n===0)renderMenu();
+ renderTurn();
 }
 $("back").onclick=()=>show(0);
 document.querySelector(".menu").onclick=e=>{const b=e.target.closest("[data-v]");if(b)show(+b.dataset.v)};
 
 /* ---------- menú ---------- */
+function renderTurn(){
+ const b=$("turnb");
+ if(view==="l"||!G||!G.turn||!G.players[G.turn]){b.classList.add("hid");return}
+ const mine=G.turn===key;
+ b.classList.remove("hid");b.classList.toggle("me",mine);
+ $("turnt").textContent=mine?"¡ES TU TURNO!":"TURNO DE "+G.players[G.turn].name.toUpperCase();
+ $("pass").classList.toggle("hid",!mine);
+}
+$("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")});
 function renderMenu(){
  const p=me();if(!p)return;
  $("cnt").textContent=`(${p.team.length}/6)`;
  const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
  const list=Object.entries(G.players);
- $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em></div>`).join("");
+ $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em></div>`).join("");
  $("logl").innerHTML=(G.log||[]).length?G.log.map(t=>`<div class="lgi">${esc(t)}</div>`).join(""):'<div class="emp">Aún no ha pasado nada.</div>';
  $("mode").textContent=(G.pot?"BOTE: "+fmt(G.pot)+" · ":"")+(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
 }
@@ -129,12 +139,14 @@ const efaceHTML=c=>{const k=CAT[c[0]];return `<div class="cb"></div><div class="
 const ofaceHTML=o=>`<div class="cb"></div><div class="fc" style="--c:${o.c};--c2:${o.c2}"><div class="hd px">OBJETO</div><div class="ic"><img src="items/${o.img}.png" alt=""></div><div class="tx"><div><b>${o.n}</b><span>${o.d}</span></div></div><div class="ft px">OBJETO</div></div>`;
 function bursts(stg){for(let i=0;i<14;i++){const b=document.createElement("i");b.className="burst";const an=Math.random()*6.28,r=110+Math.random()*60;b.style.setProperty("--x",Math.cos(an)*r+"px");b.style.setProperty("--y",Math.sin(an)*r+"px");stg.appendChild(b)}}
 function putCard(stg,html,anim){stg.innerHTML="";const d=document.createElement("div");d.className="cd shown"+(anim?" go":"");d.innerHTML=html;stg.appendChild(d);if(anim)bursts(stg)}
-const FXL={0:"COBRAR 200 €",7:"PAGAR 100 € AL BOTE",8:"PERDER UN OBJETO",9:"PERDER UN POKÉMON",11:"COBRAR 100 €",12:"COBRAR 50 €",13:"COBRAR 20 € A CADA JUGADOR",17:"IR A OBJETOS"};
+const FXL={0:"COBRAR 200 €",1:"IR AL CENTRO POKÉMON",7:"PAGAR 100 € AL BOTE",8:"PERDER UN OBJETO",9:"PERDER UN POKÉMON",11:"COBRAR 100 €",12:"COBRAR 50 €",13:"COBRAR 20 € A CADA JUGADOR",17:"IR A OBJETOS"};
+function fillFxp(){const k=($("fxt")||{}).value,q=G.players[k],el=$("fxp");if(!el)return;
+ el.innerHTML=q&&q.team.length?q.team.map(t=>`<option value="${t.id}">${byId(t.id).n}${t.f?" (debilitado)":""}</option>`).join(""):'<option value="">Sin Pokémon</option>'}
 function eActs(id){
  const i=id%N,a=$("act3");
  if(i in NAMES){a.innerHTML='<button class="g px" data-r="use">USAR AHORA</button><button class="px" data-r="save">GUARDAR EN MOCHILA</button>';return}
  if(i===10){const o=Object.entries(G.players).filter(([k])=>k!==key);
-  a.innerHTML=`<div class="fxc"><select id="fxt">${o.map(([k,q])=>`<option value="${esc(k)}">${esc(q.name)} (${q.team.length} Pokémon)</option>`).join("")}</select><button class="px" data-r="fx">ROBAR POKÉMON</button></div>`;return}
+  a.innerHTML=`<div class="fxc"><select id="fxt">${o.map(([k,q])=>`<option value="${esc(k)}">${esc(q.name)} (${q.team.length} Pokémon)</option>`).join("")}</select><select id="fxp"></select><button class="px" data-r="fx">ROBAR POKÉMON</button></div>`;fillFxp();return}
  if(i===14){a.innerHTML='<div class="fxc"><div class="stp"><button data-s="-1">−</button><b id="zn">1</b><button data-s="1">+</button><span>zonas tuyas</span></div><button class="px" data-r="fx" id="fxz">PAGAR 25 €</button></div>';return}
  a.innerHTML=`<button class="px" data-r="fx">${FXL[i]||"HECHO"}</button>`}
 // efecto de la carta de evento; devuelve true, un texto informativo o false+mensaje
@@ -151,20 +163,22 @@ function applyFx(d,p,i,arg){
   const id=pick(p.obag);p.obag.splice(p.obag.indexOf(id),1);insRand(d.odeck,id);addLog(d,`El Team Rocket roba ${OB[id].n} a ${nm}`);return `Pierdes: ${OB[id].n}`}
  case 9:{if(!p.team.length){addLog(d,`El Team Rocket intenta robar un Pokémon a ${nm}, pero no tiene`);return "No tenías Pokémon que perder"}
   const t=p.team.splice(Math.floor(Math.random()*p.team.length),1)[0];addLog(d,`El Team Rocket roba ${byId(t.id).n} a ${nm}`);return `Pierdes a ${byId(t.id).n}`}
- case 10:{const v=d.players[arg];if(!v||arg===key)return false;
-  if(!v.team.length)return false;
+ case 10:{if(!arg)return false;const v=d.players[arg.k];if(!v||arg.k===key)return false;
+  const ix=v.team.findIndex(t=>t.id===arg.id);if(ix<0)return false;
   if(p.team.length>=6)return false;
-  const t=v.team.splice(Math.floor(Math.random()*v.team.length),1)[0];p.team.push(t);
-  const pn=byId(t.id).n;notice(d,arg,`¡${nm} te ha robado a ${pn}!`);addLog(d,`${nm} roba ${pn} a ${v.name}`);return `Has robado a ${pn}`}
+  const t=v.team.splice(ix,1)[0];p.team.push(t);
+  const pn=byId(t.id).n;notice(d,arg.k,`¡${nm} te ha robado a ${pn}!`);addLog(d,`${nm} roba ${pn} a ${v.name}`);return `Has robado a ${pn}`}
  }
  return true}
 async function doFx(id){
  const i=id%N;
- if(i===17){await act((d,q)=>{if(q.ehand!==id)return;q.ehand=null;insRand(d.edeck,id)});$("act3").innerHTML="";$("stage").innerHTML=deckHTML;show(4);return}
- let arg=null;if(i===10)arg=($("fxt")||{}).value;if(i===14)arg=+$("zn").textContent;
- if(i===10){const o=G.players[arg];if(!arg){toast("No hay otros jugadores");return}
-  if(!o.team.length){toast("Ese jugador no tiene Pokémon");return}
-  if(me().team.length>=6){toast("Tu equipo está lleno: elimina un Pokémon antes");return}}
+ if(i===17||i===1){await act((d,q)=>{if(q.ehand!==id)return;q.ehand=null;insRand(d.edeck,id)});$("act3").innerHTML="";$("stage").innerHTML=deckHTML;evMeta("CARTA DEVUELTA AL MAZO");if(i===1)centro();else show(4);return}
+ let arg=null;if(i===14)arg=+$("zn").textContent;
+ if(i===10){const k=($("fxt")||{}).value,pid=+($("fxp")||{}).value;
+  if(!k){toast("No hay otros jugadores");return}
+  if(!pid){toast("Ese jugador no tiene Pokémon");return}
+  if(me().team.length>=6){toast("Tu equipo está lleno: elimina un Pokémon antes");return}
+  arg={k,id:pid}}
  let ok=true,msg=null;
  await act((d,q)=>{ok=true;msg=null;if(q.ehand!==id){ok=false;return}
   const r=applyFx(d,q,i,arg);if(r===false){ok=false;return}if(typeof r==="string")msg=r;
@@ -198,6 +212,16 @@ $("act3").onclick=async e=>{
  const save=r==="save";$("act3").innerHTML="";
  await act((d,q)=>{const id=q.ehand;if(id==null)return;q.ehand=null;if(save)q.ebag.push(id);else insRand(d.edeck,id)});
  $("stage").innerHTML=deckHTML;evMeta(save?"GUARDADA EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
+$("act3").onchange=e=>{if(e.target.id==="fxt")fillFxp()};
+function centro(){
+ if(G.turn!==key){toast("Solo puedes usar el Centro Pokémon en tu turno");return}
+ const pot=G.pot||0;
+ modal("CENTRO POKÉMON",`<p>Elige una opción:</p><button data-c="heal">CURAR A TODO MI EQUIPO</button><button data-c="pot" ${pot>0?"":"disabled"} style="${pot>0?"":"opacity:.4"}">COBRAR EL BOTE (${fmt(pot)})</button><button data-c="">CANCELAR</button>`,(b)=>{
+  const c=b.dataset.c;if(!c)return true;if(b.disabled)return false;
+  act((d,q)=>{if(d.turn!==key)return;if(c==="heal"){q.team.forEach(t=>t.f=0);addLog(d,`${q.name} cura a su equipo en el Centro Pokémon`)}
+   else if(d.pot>0){const n=d.pot;move(d,"pot",key,n);addLog(d,`${q.name} cobra el bote en el Centro Pokémon: ${n} €`)}});
+  toast(c==="heal"?"Equipo curado":"Has cobrado el bote");return true})}
+$("cpk").onclick=centro;
 $("shuf").onclick=()=>{if(drawing||me().ehand!=null)return;act(d=>{const u=used(d,"ebag","ehand");d.edeck=shuf(range(N*2).filter(i=>!u.has(i)))});$("stage").innerHTML=deckHTML};
 
 /* ---------- cartas de objeto ---------- */
@@ -262,6 +286,7 @@ function renderMoney(){
  const sel=$("dest"),prev=sel.value;
  sel.innerHTML='<option value="bank">Banca</option><option value="pot">Bote</option>'+Object.entries(G.players).filter(([k])=>k!==key).map(([k,q])=>`<option value="${esc(k)}">${esc(q.name)}</option>`).join("");
  if([...sel.options].some(o=>o.value===prev))sel.value=prev;
+ $("pn").textContent=Object.keys(G.players).length<2?"Todavía no hay otros jugadores en la partida «"+code.toUpperCase()+"». Deben entrar con ese mismo código.":""
 }
 const amount=()=>{const n=Math.floor(+$("amt").value);if(!(n>0)){toast("Escribe una cantidad válida");return 0}return n};
 $("pay").onclick=()=>{const n=amount();if(!n)return;const to=$("dest").value;
@@ -269,7 +294,6 @@ $("pay").onclick=()=>{const n=amount();if(!n)return;const to=$("dest").value;
   const who=to==="bank"?"la banca":to==="pot"?"el bote":d.players[to].name;addLog(d,`${q.name} paga ${n} € a ${who}`);
   if(to!=="bank"&&to!=="pot")notice(d,to,`${q.name} te ha pagado ${n} €`)});$("amt").value="";toast("Pago realizado")};
 $("fromb").onclick=()=>{const n=amount();if(!n)return;act((d,q)=>{move(d,"bank",key,n);addLog(d,`${q.name} cobra ${n} € de la banca`)});$("amt").value="";toast("Cobrado de la banca")};
-$("potc").onclick=()=>{if(!(G.pot>0)){toast("El bote está vacío");return}act((d,q)=>{const n=d.pot;if(n<=0)return;move(d,"pot",key,n);addLog(d,`${q.name} se lleva el bote: ${n} €`)});toast("Has cobrado el bote")};
 
 /* ---------- sesión ---------- */
 let unsub=null,confirmNew=false;
@@ -284,7 +308,7 @@ function onState(d){
  if(view===3)evMeta();
  if(view===4)obMeta();
  if(view===5)renderBag();
- renderMenuCounts();
+ renderMenuCounts();renderTurn();
  const nt=d.notices&&d.notices[key];
  if(nt&&nt.length&&!alerting){alerting=true;
   modal("AVISO",nt.map(t=>`<p>${esc(t)}</p>`).join("")+'<button data-ok="1">ACEPTAR</button>',()=>{act(x=>{x.notices[key]=(x.notices[key]||[]).slice(nt.length)}).then(()=>{alerting=false});return true})}
@@ -294,7 +318,7 @@ async function join(nm,cd,local){
  name=nm.trim();key=name.toLowerCase();code=cd.trim().toLowerCase();
  store=await makeStore(FIREBASE_CONFIG,code,local);
  if(unsub)unsub();unsub=store.sub(onState);
- if(!QP.get("n"))try{localStorage.setItem("ap_name",name);localStorage.setItem("ap_code",code)}catch(e){}
+ if(!QP.get("n"))try{localStorage.setItem("ap_name",name);localStorage.setItem("ap_code",code);sessionStorage.setItem("ap_name",name);sessionStorage.setItem("ap_code",code)}catch(e){}
 }
 const QP=new URLSearchParams(location.search),local=QP.has("local");
 $("go").onclick=async()=>{
@@ -303,11 +327,11 @@ $("go").onclick=async()=>{
  $("lerr").textContent="";$("go").disabled=true;
  try{await join(nm,cd,local)}catch(e){console.error(e);$("lerr").textContent="No se pudo conectar con Firebase. Revisa la conexión.";$("go").disabled=false}
 };
-$("logout").onclick=()=>{if(unsub)unsub();unsub=null;G=null;try{localStorage.removeItem("ap_name")}catch(e){}$("go").disabled=false;show("l")};
+$("logout").onclick=()=>{if(unsub)unsub();unsub=null;G=null;try{sessionStorage.removeItem("ap_name")}catch(e){}$("go").disabled=false;show("l")};
 $("newg").onclick=()=>{
  if(!confirmNew){confirmNew=true;$("newg").textContent="¿SEGURO? BORRA TODO";setTimeout(()=>{confirmNew=false;$("newg").textContent="NUEVA PARTIDA"},4000);return}
  confirmNew=false;$("newg").textContent="NUEVA PARTIDA";
- act(d=>{Object.keys(d.players).forEach(k=>{d.players[k]=newPlayer(d.players[k].name)});d.edeck=shuf(range(N*2));d.odeck=shuf(range(M));d.pot=0;d.log=[];d.notices={}});toast("Partida reiniciada")};
+ act(d=>{Object.keys(d.players).forEach(k=>{d.players[k]=newPlayer(d.players[k].name)});d.edeck=shuf(range(N*2));d.odeck=shuf(range(M));d.pot=0;d.log=[];d.notices={};d.turn=d.order[0]});toast("Partida reiniciada")};
 
 /* ---------- pantalla completa y fondo ---------- */
 (function(){const b=$("fs"),d=document,e=d.documentElement;
@@ -319,5 +343,6 @@ b.onclick=async()=>{try{if(cur()){await(d.exitFullscreen||d.webkitExitFullscreen
 
 zones();
 show("l");
-try{const n=QP.get("n")||localStorage.getItem("ap_name"),c=QP.get("c")||localStorage.getItem("ap_code");if(n)$("nm").value=n;if(c)$("cd").value=c;
- if(n&&c){join(n,c,local).catch(()=>{})}}catch(e){}
+try{const ln=localStorage.getItem("ap_name"),lc=localStorage.getItem("ap_code");if(ln)$("nm").value=ln;if(lc)$("cd").value=lc;
+ const n=QP.get("n")||sessionStorage.getItem("ap_name"),c=QP.get("c")||sessionStorage.getItem("ap_code");
+ if(n&&c){$("nm").value=n;$("cd").value=c;join(n,c,local).catch(()=>{})}}catch(e){}
