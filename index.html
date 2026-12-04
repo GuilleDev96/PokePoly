@@ -139,8 +139,8 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 .pl{display:flex;align-items:center;gap:8px;background:var(--gb);border:3px solid #202028;border-radius:10px;padding:10px 12px;margin-bottom:8px;box-shadow:0 3px 0 #0005}
 .pl.me{outline:4px solid #ffd23f;outline-offset:-4px}
 .pl b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl span{font-size:13px;color:#44444f;font-weight:700}.pl em{font-style:normal;font-weight:900;color:#2e7d32}
-.pl .del{flex:none;min-width:30px;height:30px;padding:0 8px;border:3px solid #202028;border-radius:50%;background:#fff;color:#d6352f;font:900 13px/1 system-ui}
-.pl .del.on{border-radius:8px;background:#d6352f;color:#fff;font-size:11px}
+.pl .del{flex:none;min-width:34px;height:34px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#d6352f;font:900 13px/1 system-ui}.pl .del svg{width:26px;height:26px;display:block}
+.pl .del.on{border:3px solid #202028;border-radius:8px;background:#d6352f;color:#fff;font-size:11px;padding:0 8px;height:30px}
 .sub2{display:flex;gap:8px;margin-top:6px}.sub2 .sm2{margin-top:6px;font-size:9px}
 .mode{margin-top:10px;font-size:11px;color:#fff;text-shadow:1px 1px 0 #202028;text-align:center}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#202028;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;z-index:50;max-width:90vw;text-align:center}
@@ -237,5 +237,5 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500001"></script>
+<script type="module" src="app.js?v=1796500002"></script>
 </body></html>

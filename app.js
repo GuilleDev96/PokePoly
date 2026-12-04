@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500001";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500001";
-import { makeStore } from "./store.js?v=1796500001";
+import { P } from "./pokes.js?v=1796500002";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500002";
+import { makeStore } from "./store.js?v=1796500002";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -92,7 +92,7 @@ function renderMenu(){
  $("cnt").textContent=`(${p.team.length}/6)`;
  const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
  const list=Object.entries(G.players);
- $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em><button class="del${delPend===k?" on":""}" data-del="${esc(k)}" aria-label="Eliminar jugador">${delPend===k?"¿Seguro?":"✕"}</button></div>`).join("");
+ $("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}"><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em><button class="del${delPend===k?" on":""}" data-del="${esc(k)}" aria-label="Eliminar jugador">${delPend===k?"¿Seguro?":'<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M2 12a10 10 0 0 1 20 0z" fill="#d6352f" stroke="#202028" stroke-width="2"/><path d="M2 12h20" stroke="#202028" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M10.4 10.4l3.2 3.2M13.6 10.4l-3.2 3.2" stroke="#d6352f" stroke-width="1.8" stroke-linecap="round"/></svg>'}</button></div>`).join("");
  $("logl").innerHTML=(G.log||[]).length?G.log.map(t=>`<div class="lgi">${esc(t)}</div>`).join(""):'<div class="emp">Aún no ha pasado nada.</div>';
  $("mode").textContent=(G.pot?"BOTE: "+fmt(G.pot)+" · ":"")+(store.mode==="local"?"MODO LOCAL (sin conexión) · ":"")+"PARTIDA: "+code.toUpperCase();
 }
