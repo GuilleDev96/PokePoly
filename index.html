@@ -157,6 +157,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 #turnb.hid{display:none}
 #turnb{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#202028;color:#fff;padding:8px 12px;font-size:9px;line-height:1.6;border-bottom:3px solid #ffd23f}
 #turnb.me{background:#ffd23f;color:#202028;border-bottom-color:#202028}
+#turnb #sal{background:#4ab14a;color:#fff;margin-left:auto}#turnb #sal:disabled{opacity:.5}
 #turnb button{padding:8px 10px;border:3px solid #202028;border-radius:8px;background:#fff;color:#202028;font-size:9px;box-shadow:0 3px 0 #202028;flex:none}
 .gy{background:var(--gb);border:4px solid #202028;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:inset 0 0 0 2px #fff,0 4px 0 #0005;cursor:pointer}
 .gh{display:flex;align-items:center;gap:12px}.gh .md{width:44px;height:44px;image-rendering:auto;flex:none}.gn{flex:1;min-width:0}.gn b{display:block;font-size:16px}.gn small{font-size:12px;opacity:.75;font-weight:700}
@@ -172,7 +173,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 .mdl .pk2{display:flex;align-items:center;gap:10px;background:#fff}.mdl .pk2 img{width:44px;height:44px}
 </style>
 <div id="bgb"><div class="im"></div><div class="bb"></div></div>
-<header><h1 class="px">AVENTURA POKÉMON</h1><button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg id="fsi" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#202028" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg></button><div id="turnb" class="hid"><span id="turnt" class="px"></span><button id="pass" class="px hid">PASAR TURNO</button></div>
+<header><h1 class="px">AVENTURA POKÉMON</h1><button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg id="fsi" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#202028" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg></button><div id="turnb" class="hid"><span id="turnt" class="px"></span><button id="sal" class="px hid">+200 SALIDA</button><button id="pass" class="px hid">PASAR TURNO</button></div>
 <nav id="bar" class="hid"><button id="back" class="px">◀ MENÚ</button><div id="ttl" class="px"></div></nav></header>
 <main>
 <section id="vl" class="hid">
@@ -254,5 +255,5 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500010"></script>
+<script type="module" src="app.js?v=1796500011"></script>
 </body></html>

@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500010";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500010";
-import { makeStore } from "./store.js?v=1796500010";
+import { P } from "./pokes.js?v=1796500011";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500011";
+import { makeStore } from "./store.js?v=1796500011";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -79,9 +79,11 @@ function renderTurn(){
  const mine=G.turn===key;
  b.classList.remove("hid");b.classList.toggle("me",mine);
  $("turnt").textContent=mine?"¡ES TU TURNO!":"TURNO DE "+G.players[G.turn].name.toUpperCase();
- $("pass").classList.toggle("hid",!mine);
+ $("pass").classList.toggle("hid",!mine);$("sal").classList.toggle("hid",!mine);
  ["roll","draw","odraw"].forEach(i=>$(i).classList.toggle("noturn",!mine));
 }
+$("sal").onclick=()=>{const b=$("sal");b.disabled=true;setTimeout(()=>b.disabled=false,4000);
+ act((d,q)=>{move(d,"bank",key,200);addLog(d,`${q.name} pasa por la Salida y cobra 200 €`)});toast("+200 € de la Salida")};
 $("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")});
 
 
