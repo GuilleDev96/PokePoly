@@ -8,6 +8,27 @@
 body{margin:0;color:var(--ink);font:600 16px/1.35 system-ui,sans-serif;background:#1b5a9e;min-height:100vh;min-height:100dvh}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#turnb{flex-wrap:wrap;row-gap:6px}#turnb button{padding:7px 8px!important;font-size:8px!important}#turnb #cen{background:#ffd23f}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#202028;border-top:4px solid #ffd23f;padding-bottom:env(safe-area-inset-bottom)}#dock.hid{display:none}
+#strip{display:flex;align-items:center;gap:4px;padding:6px 8px;background:#2f2f3d}
+.tm{position:relative;flex:none;width:40px;height:40px;border:3px solid #fff;border-radius:10px;background:#fff;padding:0}.tm img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+.tm.f{background:#8d8d99}.tm.f img{filter:grayscale(1) brightness(.75)}.tm.e{border-style:dashed;border-color:#fff5;background:#0003}
+.tm .ev{position:absolute;top:-7px;right:-7px;width:17px;height:17px;border-radius:50%;background:#ffd23f;border:2px solid #202028;color:#202028;font:900 11px/13px system-ui;text-align:center;font-style:normal}
+.eur{margin-left:auto;flex:none;background:#ffd23f;border:3px solid #202028;border-radius:10px;padding:8px 9px;font:800 13px system-ui;color:#202028;box-shadow:0 3px 0 #0006}
+#tabs{display:flex;gap:0;padding:0;background:#202028}#tabs button{flex:1;min-width:0;margin:0;padding:10px 0 9px;background:transparent!important;border:0!important;border-top:3px solid transparent!important;border-radius:0!important;box-shadow:none!important;color:#cfd0e0!important;font:800 9px system-ui;text-transform:uppercase;letter-spacing:0}#tabs button.on{color:#ffd23f!important;border-top-color:#ffd23f!important;background:#2f2f3d!important}
+body.hasdock main{padding-bottom:140px}body.hasdock .toast{bottom:130px}
+.mdl label{display:block;margin-top:8px;font-weight:800;font-size:13px}.mdl input,.mdl select{width:100%;padding:12px;border:3px solid #202028;border-radius:8px;font-size:16px;margin-top:4px;background:#fff;color:var(--ink);box-sizing:border-box}
+.mdl .chips{display:flex;gap:6px;margin-top:6px}.mdl .chips button{margin:0;padding:8px 0;font-size:13px;background:#fff}
+.mdl .fch{text-align:center}.mdl .fch img{width:120px;height:120px;image-rendering:pixelated}.mdl .wins{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.mdl .wins button{width:44px;margin:0 0 0 6px;padding:6px}
+.slot .fb{width:100%;margin-top:6px;flex:none}.slot .fb.ev{background:#ffd23f}
+.need{margin-top:10px;background:#202028;color:#ffd23f;border-radius:8px;padding:10px;font-size:10px}.chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bl{flex:1 1 30%;padding:9px 4px;border:3px solid #202028;border-radius:8px;background:#fff;font:800 12px system-ui;color:var(--ink);box-shadow:0 3px 0 #202028}.bl.on{background:#ffd23f}.bl:disabled{opacity:.35}.chips2 .bl[data-dd],.chips2 .bl[data-ed]{flex:1 1 100%}
+.evfx{position:fixed;inset:0;z-index:70;background:#000d;display:flex;align-items:center;justify-content:center;text-align:center}.evt{color:#fff;font-size:10px;line-height:1.8;padding:0 20px}
+.evs{position:relative;width:200px;height:200px;margin:14px auto}.evs img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.evs img:first-child{animation:ev1 1.4s forwards}.evs img:last-child{opacity:0;animation:ev2 1.6s 1.3s forwards}
+@keyframes ev1{0%{filter:none;transform:scale(1)}60%{filter:brightness(0) invert(1);transform:scale(1.1)}100%{filter:brightness(0) invert(1);opacity:0;transform:scale(1.4)}}
+@keyframes ev2{0%{opacity:0;filter:brightness(0) invert(1);transform:scale(1.4)}100%{opacity:1;filter:none;transform:scale(1)}}
 </style></head><body>
 <style>
 #bgb{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:linear-gradient(170deg,#e3350d,#a8200f 55%,#5a1228)}
@@ -173,7 +194,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 .mdl .pk2{display:flex;align-items:center;gap:10px;background:#fff}.mdl .pk2 img{width:44px;height:44px}
 </style>
 <div id="bgb"><div class="im"></div><div class="bb"></div></div>
-<header><h1 class="px">AVENTURA POKÉMON</h1><button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg id="fsi" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#202028" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg></button><div id="turnb" class="hid"><span id="turnt" class="px"></span><button id="sal" class="px hid">+200 SALIDA</button><button id="pass" class="px hid">PASAR TURNO</button></div>
+<header><h1 class="px">AVENTURA POKÉMON</h1><button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg id="fsi" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#202028" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg></button><div id="turnb" class="hid"><span id="turnt" class="px"></span><button id="cen" class="px hid">CENTRO</button><button id="sal" class="px hid">+200 SALIDA</button><button id="pass" class="px hid">PASAR TURNO</button></div>
 <nav id="bar" class="hid"><button id="back" class="px">◀ MENÚ</button><div id="ttl" class="px"></div></nav></header>
 <main>
 <section id="vl" class="hid">
@@ -252,8 +273,9 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <div id="gyList"></div>
 </section>
 </main>
+<div id="dock" class="hid"><div id="strip"></div><nav id="tabs"><button data-v="1">Captura</button><button data-v="2">Equipo</button><button data-v="3">Evento</button><button data-v="4">Objeto</button><button data-v="5">Mochila</button><button data-v="6">Gimn.</button></nav></div>
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500011"></script>
+<script type="module" src="app.js?v=1796500099"></script>
 </body></html>
