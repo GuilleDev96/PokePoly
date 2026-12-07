@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500200";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500200";
-import { makeStore } from "./store.js?v=1796500200";
+import { P } from "./pokes.js?v=1796500202";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500202";
+import { makeStore } from "./store.js?v=1796500202";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -417,7 +417,7 @@ function startFight(kind,i){
  if(G.combat){toast("Ya hay un combate en curso");show(7);return}
  const p=me();if(!p.team.some(t=>!t.f)){toast("No tienes Pokémon sanos");return}
  if(kind==="liga"&&(p.medals||[]).length<8)toast("Aviso: aún no tienes las 8 medallas");
- act((d,q)=>{if(d.combat)return;d.combat={id:Date.now(),kind,a:key,li:+i,bi:0,am:null,da:null,db:null};addLog(d,`${q.name} inicia el combate: ${cmbTitle(d.combat)}`)});show(7)}
+ act((d,q)=>{if(d.combat)return;d.combat={id:Date.now(),kind,a:key,li:kind==="liga"?Math.min(q.lg||0,LG.length-1):+i,bi:0,am:null,da:null,db:null};addLog(d,`${q.name} inicia el combate: ${cmbTitle(d.combat)}`)});show(7)}
 function startDuel(){
  if(G.combat){toast("Ya hay un combate en curso");show(7);return}
  const o=Object.entries(G.players).filter(([k,q])=>k!==key);if(!o.length){toast("No hay más jugadores");return}
@@ -455,7 +455,7 @@ function renderCombat(){
  const bon=(sd,t)=>ready&&r?`<div class="cm-b"><div><span>Rango</span><span>+${sd.r}</span></div><div><span>Tipo</span><span>+${sd.t}</span></div>${sd.x?'<div><span>X Ataque</span><span>+1</span></div>':""}</div>${t!=null?`<div class="cm-tot">TOTAL<b>${t}</b></div>`:""}`:"";
  const win=r&&r.w;
  h+=`<div class="cm-g"><div class="cm-s${win==="a"?" w":""}"><div class="cm-n">${esc(nameA)}</div>${monFor("a")}${bon(r?r.sa:{},r?r.ta:null)}</div><div class="cm-s${win==="b"?" w":""}"><div class="cm-n">${esc(nameB)}</div>${monFor("b")}${bon(r?r.sb:{},r?r.tb:null)}</div></div>`;
- const canPick=mine&&c.da==null&&c.db==null;
+ const canPick=mine&&c.da==null&&c.db==null&&(duel||!ownPick||c.sw);
  if(canPick){const t=p.team;h+=`<div class="cm-d"><b>${ownPick?"CAMBIAR TU POKÉMON":"ELIGE TU POKÉMON"}</b><div class="cm-p">${t.map(x=>{const q=byId(x.id);return `<button data-pk="${q.id}" class="${ownPick===q.id?"on":""}" ${x.f?"disabled":""}>${img(q)}${q.n}</button>`}).join("")}</div></div>`}
  const dice=(s,lbl,cur)=>`<div class="cm-d"><b>${lbl}</b><div class="cm-dg">${range(11).map(i=>`<button data-d="${s}" data-n="${i+2}" class="${cur===i+2?"on":""}">${i+2}</button>`).join("")}</div></div>`;
  if(ready&&mine){
@@ -469,7 +469,7 @@ function renderCombat(){
  root.innerHTML=h}
 $("cmb").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.id==="cm-duel"){startDuel();return}if(b.id==="cm-lead"){show(6);return}
- if(b.dataset.pk){const id=+b.dataset.pk;act((d)=>{const c=d.combat;if(!c||c.done)return;if(c.a===key)c.am=id;else if(c.b===key)c.bm=id;else return;c.da=c.db=null});return}
+ if(b.dataset.pk){const id=+b.dataset.pk;act((d)=>{const c=d.combat;if(!c||c.done)return;if(c.a===key)c.am=id;else if(c.b===key)c.bm=id;else return;c.da=c.db=null;c.sw=0});return}
  if(b.dataset.d){const s=b.dataset.d,n=+b.dataset.n;act((d)=>{const c=d.combat;if(!c||c.done)return;const ok=c.kind==="duel"?c[s]===key:c.a===key;if(!ok)return;c["d"+s]=c["d"+s]===n?null:n});return}
  const x=b.dataset.x;
  if(x==="redo"){act(d=>{const c=d.combat;if(c&&!c.done)c.da=c.db=null});return}
@@ -496,15 +496,17 @@ function cmbApply(d){
    if(c.kind==="gym"){const m=GY[c.li][3];pa.medals=pa.medals||[];
     if(!pa.medals.includes(m)){pa.medals.push(m);move(d,"bank",c.a,300);lines.push(`¡${pa.name} gana la Medalla ${BD[m]}! +300 € y su equipo se cura`)}else lines.push(`Vences a ${leadName(c)}. Ya tenías esa medalla y tu equipo se cura`);
     pa.team.forEach(t=>t.f=0);addLog(d,lines[0]);done=true}
-   else if(c.li<LG.length-1){addLog(d,`${pa.name} vence a ${leadName(c)} en la Liga`);c.last=`¡Vences a ${leadName(c)}! Sigue ${LG[c.li+1][0]}. Sin curación entre combates.`;c.li++;c.bi=0}
-   else{lines.push(`¡${pa.name} vence al Campeón y GANA LA PARTIDA!`);addLog(d,lines[0]);done=true}}
-  else c.last=`¡Derrotas a ${byId(lm).n}! ${leadName(c)} saca a su siguiente Pokémon. Puedes cambiar de Pokémon.`;
+   else if(c.li<LG.length-1){pa.lg=c.li+1;lines.push(`¡${pa.name} vence a ${leadName(c)} en la Liga! Su próximo reto será ${LG[c.li+1][0]}, sin curación entre combates. Termina su turno`);addLog(d,lines[0]);done=true}
+   else{pa.lg=0;lines.push(`¡${pa.name} vence al Campeón y GANA LA PARTIDA!`);addLog(d,lines[0]);done=true}}
+  else c.last=`¡Derrotas a ${byId(lm).n}! ${leadName(c)} saca a su siguiente Pokémon. Puedes cambiar de Pokémon.`;c.sw=1;
   if(done){evn(pa,c.am);c.done={lines}}else{evn(pa,c.am);if(lines.length)c.last+=" "+lines.join(" ");c.da=c.db=null}
   return}
  const t2=tm(pa,c.am);if(t2)t2.f=1;
+ if(pa.team.some(t=>!t.f)){addLog(d,`${leadName(c)}: ${byId(lm).n} derrota a ${byId(c.am).n} de ${pa.name}`);c.last=`${byId(c.am).n} queda debilitado. Elige otro Pokémon: ${byId(lm).n} sigue en combate.`;c.am=null;c.da=c.db=null;c.sw=0;return}
+ if(c.kind==="liga")pa.lg=0;
  lines.push(`${leadName(c)} gana: ${byId(lm).n} derrota a ${byId(c.am).n}`);
- lines.push(`${byId(c.am).n} queda debilitado. ${leadName(c)} recupera su equipo y termina tu turno`+(c.kind==="liga"?". En la Liga vuelves al primer combate":""));
- if(!pa.team.some(t=>!t.f))lines.push(`${pa.name} no tiene Pokémon sanos: debe curar o queda eliminado`);
+ lines.push(`${byId(c.am).n} queda debilitado y ya no te quedan Pokémon sanos. ${leadName(c)} recupera su equipo y termina tu turno`+(c.kind==="liga"?". En la Liga vuelves al primer combate":""));
+ lines.push(`${pa.name} debe curar a algún Pokémon o queda eliminado`);
  addLog(d,lines[0]);c.done={lines}}
 /* ---------- mochila ---------- */
 let pu=null;
@@ -517,7 +519,7 @@ function renderGym(){
  const row=(k,h,body)=>`<div class="gy${gyOpen===k?" open":""}" data-g="${k}">${h}${gyOpen===k?body:""}</div>`;
  let h=GY.map((g,i)=>row("g"+i,`<div class="gh">${medalImg(g[3])}<div class="gn"><b>${g[0]}</b><small>${g[1]} · ${g[2]}</small></div><span class="gc">${md.includes(g[3])?"✓":"▾"}</span></div>`,teamHTML(g[4])+`<button class="fight" data-f="gym:${i}">¡COMBATIR CONTRA ${g[0].toUpperCase()}!</button>`)).join("");
  h+=`<div class="lbl px">LIGA POKÉMON</div><div class="emp">${md.length>=8?"¡Tienes las 8 medallas! Ya puedes retar a la Liga.":"Necesitas las 8 medallas ("+md.length+"/8)."}</div>`;
- h+=LG.map((g,i)=>row("l"+i,`<div class="gh"><img class="tr" src="trainers/${TS[i]}.png" alt="${g[0]}"><div class="gn"><b>${g[0]}</b><small>${g[1]}</small></div><span class="gc">▾</span></div>`,teamHTML(g[2])+(i===0?`<button class="fight" data-f="liga:0">¡RETAR A LA LIGA!</button>`:`<div class="emp">Se llega a ${g[0]} venciendo antes a los anteriores.</div>`))).join("");
+ h+=LG.map((g,i)=>row("l"+i,`<div class="gh"><img class="tr" src="trainers/${TS[i]}.png" alt="${g[0]}"><div class="gn"><b>${g[0]}</b><small>${g[1]}</small></div><span class="gc">▾</span></div>`,teamHTML(g[2])+(i===Math.min(p.lg||0,LG.length-1)?`<button class="fight" data-f="liga:${i}">¡RETAR A ${g[0].toUpperCase()}!</button>`:`<div class="emp">${i<(p.lg||0)?"Ya lo has vencido.":"Se llega a "+g[0]+" venciendo antes a los anteriores."}</div>`))).join("");
  $("gyList").innerHTML=h}
 $("gyList").onclick=e=>{const f=e.target.closest("[data-f]");if(f){startFight(...f.dataset.f.split(":"));return}const b=e.target.closest("[data-g]");if(!b)return;const k=b.dataset.g;gyOpen=gyOpen===k?null:k;renderGym()};
 function renderMedals(){
