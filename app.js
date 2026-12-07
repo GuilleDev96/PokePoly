@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500207";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500207";
-import { makeStore } from "./store.js?v=1796500207";
+import { P } from "./pokes.js?v=1796500208";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500208";
+import { makeStore } from "./store.js?v=1796500208";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -61,7 +61,7 @@ const tps=p=>'<div class="tp">'+p.t.map(t=>`<span class="t" style="background:${
 const img=p=>`<img src="sprites/${p.id}.webp" alt="${p.n}" loading="lazy">`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let view="l";
-const TT={1:"CAPTURA",2:"EQUIPO",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA",6:"GIMNASIOS Y LIGA",7:"COMBATE"};
+const TT={1:"CAPTURA",2:"BUSCADOR",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA",6:"GIMNASIOS Y LIGA",7:"COMBATE"};
 function show(n){
  view=n;scrollTo(0,0);
  ["l",0,1,2,3,4,5,6,7].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
@@ -230,29 +230,14 @@ $("strip").onclick=e=>{const f=e.target.closest("[data-fi]");if(f){openFicha(+f.
 $("tabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b)show(+b.dataset.v)};
 /* ---------- equipo ---------- */
 let pend=null;
-function renderTeam(){
- const p=me();let h="";
- for(let i=0;i<6;i++){const t=p.team[i],q=t?byId(t.id):null;
-  if(!q){h+='<div class="slot e">LIBRE</div>';continue}
-  h+=`<div class="slot${t.f?" f":""}"><button class="x" data-x="${q.id}" aria-label="Eliminar">✕</button>${img(q)}<b>${q.n}</b>${tps(q)}${t.f?'<span class="fl">DEBILITADO</span>':""}`+
-   (pend===q.id?`<div class="cf">¿Eliminar a ${q.n}?</div><div class="bt"><button class="sm" data-yes="${q.id}">Sí</button><button class="sm" data-no="1">No</button></div>`
-   :`<div class="bt"><button class="sm" data-fa="${q.id}" ${t.f?"disabled":""}>Debilitar</button><button class="sm" data-cu="${q.id}" ${t.f?"":"disabled"}>Curar</button></div><button class="sm fb${canEvo(t)?" ev":""}" data-fi="${q.id}">${canEvo(t)?"EVOLUCIONAR ↑":"FICHA"}</button>`)+'</div>'}
- $("team").innerHTML=h;renderList();
-}
-$("team").onclick=e=>{const g=k=>{const b=e.target.closest("["+k+"]");return b?+b.getAttribute(k)||1:0};let id;
- if(id=g("data-fi")){openFicha(id)}
- else if(id=g("data-x")){pend=id;renderTeam()}
- else if(g("data-no")){pend=null;renderTeam()}
- else if(id=g("data-yes")){pend=null;act((d,p)=>{p.team=p.team.filter(t=>t.id!==id)})}
- else if(id=g("data-fa")){act((d,p)=>{const t=p.team.find(t=>t.id===id);if(t)t.f=1})}
- else if(id=g("data-cu")){act((d,p)=>{const t=p.team.find(t=>t.id===id);if(t)t.f=0})}};
+function renderTeam(){renderList()}
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 function renderList(){
  const q=norm($("q").value.trim());if(!q){$("list").innerHTML="";$("msg").textContent="";return}
  const p=me(),full=p.team.length>=6;
  const l=P.filter(x=>norm(x.n).includes(q)).sort((a,b)=>a.id-b.id).slice(0,40);
- $("list").innerHTML=l.map(x=>{const has=p.team.some(t=>t.id===x.id);return `<div class="row">${img(x)}<div><b>${x.n}</b>${tps(x)}</div><button data-add="${x.id}" ${has||full?"disabled":""}>${has?"✓":"Añadir"}</button></div>`}).join("")||'<div class="msg">Sin resultados</div>';
- $("msg").textContent=full?"Equipo lleno: elimina a alguien para añadir otro.":"";
+ $("list").innerHTML=l.map(x=>{const has=p.team.some(t=>t.id===x.id);return `<div class="row">${img(x)}<div><b>${x.n}</b>${tps(x)}<small class="zr">${x.z} · Rango ${x.r}</small></div><button data-add="${x.id}" ${has||full?"disabled":""}>${has?"✓":"Añadir"}</button></div>`}).join("")||'<div class="msg">Sin resultados</div>';
+ $("msg").textContent=full?"Equipo lleno: elimina a alguien desde su ficha (barra superior) para añadir otro.":"";
 }
 $("q").oninput=renderList;
 $("list").onclick=e=>{const b=e.target.closest("[data-add]");if(b&&!b.disabled)addPoke(+b.dataset.add)};

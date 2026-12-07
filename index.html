@@ -62,6 +62,9 @@ body.hasdock main{padding-bottom:40px!important}body.hasdock .toast{bottom:20px!
 #strip .tm img{transform:scale(1.1);transform-origin:50% 55%}
 #strip .tm.e{border-width:2px!important}
 #strip .eur{flex:none;margin-left:2px!important;padding:8px 8px!important;font-size:12px!important}
+
+#strip{align-items:center!important}#strip .eur{align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:74px;padding:0 8px!important}
+.zr{display:block;font-size:11px;font-weight:700;opacity:.65;margin-top:2px}
 </style></head><body>
 <style>
 #bgb{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:linear-gradient(170deg,#e3350d,#a8200f 55%,#5a1228)}
@@ -228,7 +231,7 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 </style>
 <div id="bgb"><div class="im"></div><div class="bb"></div></div>
 <header><h1 class="px">POKÉPOLY</h1><button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg id="fsi" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#202028" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg></button><nav id="bar" class="hid"><button id="back" class="px">◀ MENÚ</button><div id="ttl" class="px"></div></nav></header>
-<div id="top"><div id="turnb" class="hid"><span id="turnt" class="px"></span><button id="cen" class="px hid">CENTRO POKÉMON</button><button id="sal" class="px hid">+200 SALIDA</button><button id="pass" class="px hid">PASAR TURNO</button></div><div id="dock" class="hid"><div id="strip"></div><nav id="tabs"><button data-v="0">Inicio</button><button data-v="1">Captura</button><button data-v="2">Equipo</button><button data-v="3">Evento</button><button data-v="4">Objeto</button><button data-v="5">Mochila</button></nav></div></div>
+<div id="top"><div id="turnb" class="hid"><span id="turnt" class="px"></span><button id="cen" class="px hid">CENTRO POKÉMON</button><button id="sal" class="px hid">+200 SALIDA</button><button id="pass" class="px hid">PASAR TURNO</button></div><div id="dock" class="hid"><div id="strip"></div><nav id="tabs"><button data-v="0">Inicio</button><button data-v="1">Captura</button><button data-v="2">Buscar</button><button data-v="3">Evento</button><button data-v="4">Objeto</button><button data-v="5">Mochila</button></nav></div></div>
 <main>
 <section id="vl" class="hid">
 <div class="lbl px">ENTRAR A LA PARTIDA</div>
@@ -257,9 +260,8 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <button class="roll px" id="leg" style="background:linear-gradient(#8b7be8,#4b3a9e);color:#fff">ENCUENTRO LEGENDARIO</button>
 </section>
 <section id="v2" class="hid">
-<div class="lbl px">Tu equipo (máx. 6)</div><div class="team" id="team"></div>
 <div class="lbl px">BUSCAR POKÉMON</div>
-<input type="search" id="q" placeholder="Buscar por nombre...">
+<input type="search" id="q" placeholder="Buscar Pokémon por nombre...">
 <div class="list" id="list"></div><div class="msg" id="msg"></div>
 </section>
 <section id="v3" class="hid">
@@ -292,5 +294,5 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500207"></script>
+<script type="module" src="app.js?v=1796500208"></script>
 </body></html>
