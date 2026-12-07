@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500099";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500099";
-import { makeStore } from "./store.js?v=1796500099";
+import { P } from "./pokes.js?v=1796500200";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500200";
+import { makeStore } from "./store.js?v=1796500200";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -61,16 +61,16 @@ const tps=p=>'<div class="tp">'+p.t.map(t=>`<span class="t" style="background:${
 const img=p=>`<img src="sprites/${p.id}.webp" alt="${p.n}" loading="lazy">`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let view="l";
-const TT={1:"CAPTURA",2:"EQUIPO",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA",6:"GIMNASIOS Y LIGA"};
+const TT={1:"CAPTURA",2:"EQUIPO",3:"CARTA DE EVENTO",4:"CARTA DE OBJETO",5:"MOCHILA",6:"GIMNASIOS Y LIGA",7:"COMBATE"};
 function show(n){
  view=n;scrollTo(0,0);
- ["l",0,1,2,3,4,5,6].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
+ ["l",0,1,2,3,4,5,6,7].forEach(i=>$("v"+i).classList.toggle("hid",i!==n));
  $("bar").classList.toggle("hid",n===0||n==="l");$("ttl").textContent=TT[n]||"";
- if(n===1)renderRes();if(n===2)renderTeam();if(n===3)enterEv();if(n===4)enterOb();if(n===5)renderBag(true);if(n===6)renderGym();if(n===0)renderMenu();
+ if(n===1)renderRes();if(n===2)renderTeam();if(n===3)enterEv();if(n===4)enterOb();if(n===5)renderBag(true);if(n===6)renderGym();if(n===7)renderCombat();if(n===0)renderMenu();
  renderTurn();
 }
 $("back").onclick=()=>show(0);
-document.querySelector(".menu").onclick=e=>{const b=e.target.closest("[data-v]");if(b)show(+b.dataset.v)};
+
 
 /* ---------- menú ---------- */
 function renderTurn(){
@@ -119,8 +119,7 @@ function removePlayer(k){
 }
 function renderMenu(){
  const p=me();if(!p)return;
- $("cnt").textContent=`(${p.team.length}/6)`;
- const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:"";
+ renderHub();
  const list=(G.order||Object.keys(G.players)).filter(k=>G.players[k]).map(k=>[k,G.players[k]]);
  if(!dragging)$("plist").innerHTML=list.map(([k,q])=>`<div class="pl${k===key?" me":""}" data-k="${esc(k)}"><span class="grip" aria-label="Arrastrar para ordenar">⠿</span><b>${G.turn===k?"▶ ":""}${esc(q.name)}</b><span>${q.team.length}/6 Pokémon</span><em style="${q.money<0?"color:#b3261e":""}">${fmt(q.money)}</em><button class="del${delPend===k?" on":""}" data-del="${esc(k)}" aria-label="Eliminar jugador">${delPend===k?"¿Seguro?":'<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M2 12a10 10 0 0 1 20 0z" fill="#d6352f" stroke="#202028" stroke-width="2"/><path d="M2 12h20" stroke="#202028" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="#fff" stroke="#202028" stroke-width="2"/><path d="M10.4 10.4l3.2 3.2M13.6 10.4l-3.2 3.2" stroke="#d6352f" stroke-width="1.8" stroke-linecap="round"/></svg>'}</button></div>`).join("");
  $("logl").innerHTML=(G.log||[]).length?G.log.map(t=>`<div class="lgi">${esc(t)}</div>`).join(""):'<div class="emp">Aún no ha pasado nada.</div>';
@@ -226,7 +225,7 @@ function renderDock(){const dk=$("dock");
  for(let i=0;i<6;i++){const t=p.team[i];if(!t){h+='<span class="tm e"></span>';continue}const q=byId(t.id);
   h+=`<button class="tm${t.f?" f":""}" data-fi="${q.id}" aria-label="${q.n}">${img(q)}${canEvo(t)?'<i class="ev">↑</i>':""}</button>`}
  $("strip").innerHTML=h+`<button id="eur" class="eur">${fmt(p.money)}</button>`;
- [...$("tabs").children].forEach(b=>b.classList.toggle("on",+b.dataset.v===view))}
+ [...$("tabs").children].forEach(b=>{b.classList.toggle("on",+b.dataset.v===view||(view===7&&+b.dataset.v===0));if(+b.dataset.v===0)b.textContent=G.combat&&(G.combat.a===key||G.combat.b===key)?"Inicio ⚔":"Inicio"})}
 $("strip").onclick=e=>{const f=e.target.closest("[data-fi]");if(f){openFicha(+f.dataset.fi);return}if(e.target.closest("#eur"))payModal()};
 $("tabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b)show(+b.dataset.v)};
 /* ---------- equipo ---------- */
@@ -397,6 +396,116 @@ $("oact3").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;c
  if(done){$("oact3").innerHTML="";$("ostage").innerHTML=deckHTML;obMeta("CARTA DEVUELTA AL MAZO")}};
 $("oshuf").onclick=()=>{if(odrawing||me().ohand!=null)return;act(d=>{const u=used(d,"obag","ohand");d.odeck=shuf(range(M).filter(i=>!u.has(i)))});$("ostage").innerHTML=deckHTML};
 
+
+/* ---------- combate ---------- */
+const TCH={"Fuego":["Planta","Hielo","Bicho","Acero"],"Agua":["Fuego","Tierra","Roca"],"Planta":["Agua","Tierra","Roca"],"Eléctrico":["Agua","Volador"],"Hielo":["Planta","Tierra","Volador","Dragón"],"Lucha":["Normal","Hielo","Roca","Siniestro","Acero"],"Veneno":["Planta","Hada"],"Tierra":["Fuego","Eléctrico","Veneno","Roca","Acero"],"Volador":["Planta","Lucha","Bicho"],"Psíquico":["Lucha","Veneno"],"Bicho":["Planta","Psíquico","Siniestro"],"Roca":["Fuego","Hielo","Volador","Bicho"],"Fantasma":["Psíquico","Fantasma"],"Dragón":["Dragón"],"Siniestro":["Psíquico","Fantasma"],"Acero":["Hielo","Roca","Hada"],"Hada":["Lucha","Dragón","Siniestro"]};
+const eff=(a,b)=>b.reduce((s,t)=>s+(a.some(x=>(TCH[x]||[]).includes(t))?2:0),0);
+const rkb=q=>q.leg?3:q.r===2?1:q.r===3?2:0;
+const leadTeam=c=>c.kind==="gym"?GY[c.li][4]:LG[c.li][2];
+const leadName=c=>c.kind==="gym"?GY[c.li][0]:LG[c.li][0];
+const cmbTitle=c=>c.kind==="duel"?`DUELO POR UNA ZONA`:c.kind==="gym"?`GIMNASIO DE ${leadName(c).toUpperCase()}`:`LIGA · ${leadName(c).toUpperCase()} (${c.li+1}/${LG.length})`;
+const inCmb=(c,k)=>c&&(c.a===k||c.b===k);
+function cmbCalc(d,c){
+ const pa=d.players[c.a],pb=c.b?d.players[c.b]:null;
+ const A=c.am?byId(c.am):null,B=c.kind==="duel"?(c.bm?byId(c.bm):null):byId(leadTeam(c)[c.bi]);
+ if(!A||!B||!pa||(c.kind==="duel"&&!pb))return null;
+ const sa={r:rkb(A),t:eff(A.t,B.t),x:pa.xa?1:0},sb={r:rkb(B),t:eff(B.t,A.t),x:pb&&pb.xa?1:0};
+ const ta=c.da==null?null:c.da+sa.r+sa.t+sa.x,tb=c.db==null?null:c.db+sb.r+sb.t+sb.x;
+ let w=null;if(ta!=null&&tb!=null)w=ta>tb?"a":tb>ta?"b":(c.kind==="duel"?null:"b");
+ return {A,B,sa,sb,ta,tb,w,tie:ta!=null&&ta===tb,pa,pb}}
+function startFight(kind,i){
+ if(G.combat){toast("Ya hay un combate en curso");show(7);return}
+ const p=me();if(!p.team.some(t=>!t.f)){toast("No tienes Pokémon sanos");return}
+ if(kind==="liga"&&(p.medals||[]).length<8)toast("Aviso: aún no tienes las 8 medallas");
+ act((d,q)=>{if(d.combat)return;d.combat={id:Date.now(),kind,a:key,li:+i,bi:0,am:null,da:null,db:null};addLog(d,`${q.name} inicia el combate: ${cmbTitle(d.combat)}`)});show(7)}
+function startDuel(){
+ if(G.combat){toast("Ya hay un combate en curso");show(7);return}
+ const o=Object.entries(G.players).filter(([k,q])=>k!==key);if(!o.length){toast("No hay más jugadores");return}
+ if(!me().team.some(t=>!t.f)){toast("No tienes Pokémon sanos");return}
+ modal("¿A QUIÉN RETAS?",o.map(([k,q])=>`<button data-k="${esc(k)}" style="background:#fff">${esc(q.name)}</button>`).join("")+'<button data-k="">Cancelar</button>',b=>{
+  const k=b.dataset.k;if(!k)return;
+  act((d,q)=>{if(d.combat||!d.players[k])return;d.combat={id:Date.now(),kind:"duel",a:key,b:k,am:null,bm:null,da:null,db:null};
+   notice(d,k,`${q.name} te ha retado a un duelo por tu zona. Elige tu Pokémon en la pantalla de combate.`);addLog(d,`${q.name} reta a ${d.players[k].name} a un duelo`)});show(7)})}
+let cmbSeen=0;
+function cmbWatch(d){const c=d.combat;if(!c||c.id===cmbSeen||!inCmb(c,key))return;cmbSeen=c.id;if(view!==7)show(7)}
+function renderHub(){
+ const c=G.combat,mine=G.turn===key;let h="";
+ if(c){const inn=inCmb(c,key),rv=c.b===key&&!c.done;
+  h+=`<div class="hubc"><b>⚔ ${rv?esc(G.players[c.a].name)+" te ha retado · ":""}${cmbTitle(c)}</b><button data-open="1">${inn?"ABRIR COMBATE":"VER COMBATE"}</button></div>`}
+ h+=`<button class="mi${mine?"":" noturn"}" id="h-duel" style="--c:#d6352f">Retar a un jugador</button><button class="mi" id="h-lead" style="--c:#7a6bd6">Gimnasios y Liga</button>`;
+ $("hub").innerHTML=h}
+$("hub").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.open)show(7);else if(b.id==="h-duel"){if(G.turn!==key){toast("Solo puedes retar en tu turno");return}startDuel()}else if(b.id==="h-lead")show(6)};
+function cmbMon(q){return `${img(q)}<div class="nm">${q.n}</div>${tps(q)}`}
+function renderCombat(){
+ const root=$("cmb"),c=G.combat,p=me();
+ if(!c){root.innerHTML=`<div class="emp" style="color:#fff">No hay ningún combate en curso.</div><button class="cm-a y" id="cm-duel">RETAR A UN JUGADOR</button><button class="cm-a g" id="cm-lead">GIMNASIOS Y LIGA</button>`;return}
+ const mine=inCmb(c,key),r=cmbCalc(G,c),duel=c.kind==="duel";
+ const nameA=G.players[c.a].name,nameB=duel?G.players[c.b].name:leadName(c);
+ let h=`<div class="cm-t px">${cmbTitle(c)}</div>`;
+ if(c.last&&!c.done)h+=`<div class="cm-last">${esc(c.last)}</div>`;
+ if(c.done){h+=`<div class="cm-r">${c.done.lines.map(t=>`<small>${esc(t)}</small>`).join("")}</div><button class="cm-a y" data-x="close">CERRAR</button>`;root.innerHTML=h;return}
+ const ready=duel?!!(c.am&&c.bm):!!c.am;
+ const ownPick=c.a===key?c.am:c.b===key?c.bm:null;
+ const monFor=s=>{ // lo que se ve de cada lado
+  if(duel){const id=s==="a"?c.am:c.bm,k=s==="a"?c.a:c.b;if(!id)return `<div class="cm-q">?</div><small>Eligiendo…</small>`;
+   if(ready||k===key)return cmbMon(byId(id));return `<div class="cm-q">✔</div><small>Elegido</small>`}
+  if(s==="a")return c.am?cmbMon(byId(c.am)):`<div class="cm-q">?</div><small>Eligiendo…</small>`;
+  return ready?cmbMon(r.B):`<div class="cm-q">?</div><small>Queda${leadTeam(c).length-c.bi>1?"n":""} ${leadTeam(c).length-c.bi}</small>`};
+ const bon=(sd,t)=>ready&&r?`<div class="cm-b"><div><span>Rango</span><span>+${sd.r}</span></div><div><span>Tipo</span><span>+${sd.t}</span></div>${sd.x?'<div><span>X Ataque</span><span>+1</span></div>':""}</div>${t!=null?`<div class="cm-tot">TOTAL<b>${t}</b></div>`:""}`:"";
+ const win=r&&r.w;
+ h+=`<div class="cm-g"><div class="cm-s${win==="a"?" w":""}"><div class="cm-n">${esc(nameA)}</div>${monFor("a")}${bon(r?r.sa:{},r?r.ta:null)}</div><div class="cm-s${win==="b"?" w":""}"><div class="cm-n">${esc(nameB)}</div>${monFor("b")}${bon(r?r.sb:{},r?r.tb:null)}</div></div>`;
+ const canPick=mine&&c.da==null&&c.db==null;
+ if(canPick){const t=p.team;h+=`<div class="cm-d"><b>${ownPick?"CAMBIAR TU POKÉMON":"ELIGE TU POKÉMON"}</b><div class="cm-p">${t.map(x=>{const q=byId(x.id);return `<button data-pk="${q.id}" class="${ownPick===q.id?"on":""}" ${x.f?"disabled":""}>${img(q)}${q.n}</button>`}).join("")}</div></div>`}
+ const dice=(s,lbl,cur)=>`<div class="cm-d"><b>${lbl}</b><div class="cm-dg">${range(11).map(i=>`<button data-d="${s}" data-n="${i+2}" class="${cur===i+2?"on":""}">${i+2}</button>`).join("")}</div></div>`;
+ if(ready&&mine){
+  if(duel){const s=c.a===key?"a":"b";h+=dice(s,"TU TIRADA (suma de los 2 dados)",s==="a"?c.da:c.db)}
+  else h+=dice("a","TU TIRADA (2 dados)",c.da)+dice("b","TIRADA DEL LÍDER (2 dados)",c.db)}
+ if(r&&r.ta!=null&&r.tb!=null){
+  if(r.tie)h+=`<div class="cm-r">EMPATE (${r.ta} - ${r.tb})<small>Repetid la tirada</small></div>${mine?'<button class="cm-a y" data-x="redo">REPETIR TIRADA</button>':""}`;
+  else h+=`<div class="cm-r">GANA ${esc(r.w==="a"?nameA:nameB).toUpperCase()}<small>${r.ta} - ${r.tb}${!duel&&r.ta===r.tb?" · el líder gana los empates":""}</small></div>${mine?'<button class="cm-a" data-x="apply">APLICAR RESULTADO</button>':""}`}
+ else if(ready&&mine)h+=`<div class="cm-r"><small>Cada uno introduce el total de sus 2 dados y la app suma los bonus.</small></div>`;
+ if(mine)h+=`<button class="cm-a g" data-x="cancel">CANCELAR COMBATE</button>`;
+ root.innerHTML=h}
+$("cmb").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(b.id==="cm-duel"){startDuel();return}if(b.id==="cm-lead"){show(6);return}
+ if(b.dataset.pk){const id=+b.dataset.pk;act((d)=>{const c=d.combat;if(!c||c.done)return;if(c.a===key)c.am=id;else if(c.b===key)c.bm=id;else return;c.da=c.db=null});return}
+ if(b.dataset.d){const s=b.dataset.d,n=+b.dataset.n;act((d)=>{const c=d.combat;if(!c||c.done)return;const ok=c.kind==="duel"?c[s]===key:c.a===key;if(!ok)return;c["d"+s]=c["d"+s]===n?null:n});return}
+ const x=b.dataset.x;
+ if(x==="redo"){act(d=>{const c=d.combat;if(c&&!c.done)c.da=c.db=null});return}
+ if(x==="cancel"){act((d,q)=>{if(!d.combat||d.combat.done)return;addLog(d,`${q.name} cancela el combate`);d.combat=null});return}
+ if(x==="close"){act(d=>{if(d.combat&&d.combat.done)d.combat=null});return}
+ if(x==="apply"){act(d=>cmbApply(d))}};
+function cmbApply(d){
+ const c=d.combat;if(!c||c.done)return;const r=cmbCalc(d,c);if(!r||r.w==null)return;
+ const pa=r.pa,pb=r.pb,tm=(p,id)=>p&&p.team.find(t=>t.id===id),lines=[];
+ const evn=(p,id)=>{const t=tm(p,id);if(t&&canEvo(t))lines.push(`¡${byId(id).n} de ${p.name} ya puede evolucionar!`)};
+ if(c.kind==="duel"){
+  const wa=r.w==="a",W=wa?pa:pb,L=wa?pb:pa,wm=wa?c.am:c.bm,lm=wa?c.bm:c.am;
+  const t1=tm(W,wm),t2=tm(L,lm);if(t1)t1.w=(t1.w||0)+1;if(t2)t2.f=1;
+  lines.push(`${W.name} gana: ${byId(wm).n} derrota a ${byId(lm).n}`);
+  lines.push(wa?`${pa.name} se queda con la zona de ${pb.name}: entregad la casilla`:`${pb.name} conserva su zona`);
+  lines.push(`${byId(lm).n} de ${L.name} queda debilitado. Termina el turno de ${pa.name}`);
+  evn(W,wm);pa.xa=0;pb.xa=0;addLog(d,lines[0]);c.done={lines};return}
+ const lm=leadTeam(c)[c.bi],len=leadTeam(c).length;let done=false;pa.xa=0;
+ if(r.w==="a"){
+  const t1=tm(pa,c.am);if(t1)t1.w=(t1.w||0)+1;
+  addLog(d,`${pa.name}: ${byId(c.am).n} derrota a ${byId(lm).n} de ${leadName(c)}`);
+  c.bi++;
+  if(c.bi>=len){
+   if(c.kind==="gym"){const m=GY[c.li][3];pa.medals=pa.medals||[];
+    if(!pa.medals.includes(m)){pa.medals.push(m);move(d,"bank",c.a,300);lines.push(`¡${pa.name} gana la Medalla ${BD[m]}! +300 € y su equipo se cura`)}else lines.push(`Vences a ${leadName(c)}. Ya tenías esa medalla y tu equipo se cura`);
+    pa.team.forEach(t=>t.f=0);addLog(d,lines[0]);done=true}
+   else if(c.li<LG.length-1){addLog(d,`${pa.name} vence a ${leadName(c)} en la Liga`);c.last=`¡Vences a ${leadName(c)}! Sigue ${LG[c.li+1][0]}. Sin curación entre combates.`;c.li++;c.bi=0}
+   else{lines.push(`¡${pa.name} vence al Campeón y GANA LA PARTIDA!`);addLog(d,lines[0]);done=true}}
+  else c.last=`¡Derrotas a ${byId(lm).n}! ${leadName(c)} saca a su siguiente Pokémon. Puedes cambiar de Pokémon.`;
+  if(done){evn(pa,c.am);c.done={lines}}else{evn(pa,c.am);if(lines.length)c.last+=" "+lines.join(" ");c.da=c.db=null}
+  return}
+ const t2=tm(pa,c.am);if(t2)t2.f=1;
+ lines.push(`${leadName(c)} gana: ${byId(lm).n} derrota a ${byId(c.am).n}`);
+ lines.push(`${byId(c.am).n} queda debilitado. ${leadName(c)} recupera su equipo y termina tu turno`+(c.kind==="liga"?". En la Liga vuelves al primer combate":""));
+ if(!pa.team.some(t=>!t.f))lines.push(`${pa.name} no tiene Pokémon sanos: debe curar o queda eliminado`);
+ addLog(d,lines[0]);c.done={lines}}
 /* ---------- mochila ---------- */
 let pu=null;
 /* ---------- gimnasios y liga ---------- */
@@ -406,11 +515,11 @@ function teamHTML(ids){return '<div class="gt">'+ids.map(id=>{const q=byId(id);r
 function renderGym(){
  const p=me(),md=p.medals||[];
  const row=(k,h,body)=>`<div class="gy${gyOpen===k?" open":""}" data-g="${k}">${h}${gyOpen===k?body:""}</div>`;
- let h=GY.map((g,i)=>row("g"+i,`<div class="gh">${medalImg(g[3])}<div class="gn"><b>${g[0]}</b><small>${g[1]} · ${g[2]}</small></div><span class="gc">${md.includes(g[3])?"✓":"▾"}</span></div>`,teamHTML(g[4]))).join("");
+ let h=GY.map((g,i)=>row("g"+i,`<div class="gh">${medalImg(g[3])}<div class="gn"><b>${g[0]}</b><small>${g[1]} · ${g[2]}</small></div><span class="gc">${md.includes(g[3])?"✓":"▾"}</span></div>`,teamHTML(g[4])+`<button class="fight" data-f="gym:${i}">¡COMBATIR CONTRA ${g[0].toUpperCase()}!</button>`)).join("");
  h+=`<div class="lbl px">LIGA POKÉMON</div><div class="emp">${md.length>=8?"¡Tienes las 8 medallas! Ya puedes retar a la Liga.":"Necesitas las 8 medallas ("+md.length+"/8)."}</div>`;
- h+=LG.map((g,i)=>row("l"+i,`<div class="gh"><img class="tr" src="trainers/${TS[i]}.png" alt="${g[0]}"><div class="gn"><b>${g[0]}</b><small>${g[1]}</small></div><span class="gc">▾</span></div>`,teamHTML(g[2]))).join("");
+ h+=LG.map((g,i)=>row("l"+i,`<div class="gh"><img class="tr" src="trainers/${TS[i]}.png" alt="${g[0]}"><div class="gn"><b>${g[0]}</b><small>${g[1]}</small></div><span class="gc">▾</span></div>`,teamHTML(g[2])+(i===0?`<button class="fight" data-f="liga:0">¡RETAR A LA LIGA!</button>`:`<div class="emp">Se llega a ${g[0]} venciendo antes a los anteriores.</div>`))).join("");
  $("gyList").innerHTML=h}
-$("gyList").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;const k=b.dataset.g;gyOpen=gyOpen===k?null:k;renderGym()};
+$("gyList").onclick=e=>{const f=e.target.closest("[data-f]");if(f){startFight(...f.dataset.f.split(":"));return}const b=e.target.closest("[data-g]");if(!b)return;const k=b.dataset.g;gyOpen=gyOpen===k?null:k;renderGym()};
 function renderMedals(){
  const md=me().medals||[];
  $("medals").innerHTML=MO.map(i=>{const n=BD[i];return `<button class="mdb${md.includes(i)?" on":""}" data-m="${i}" aria-label="Medalla ${n}">${medalImg(i)}<small>${n}</small></button>`}).join("")}
@@ -463,12 +572,14 @@ function onState(d){
  if(view===4)obMeta();
  if(view===5)renderBag();
  if(view===6)renderGym();
+ if(view===7)renderCombat();
+ cmbWatch(d);
  renderMenuCounts();renderTurn();
  const nt=d.notices&&d.notices[key];
  if(nt&&nt.length&&!alerting){alerting=true;
   modal("AVISO",nt.map(t=>`<p>${esc(t)}</p>`).join("")+'<button data-ok="1">ACEPTAR</button>',()=>{act(x=>{x.notices[key]=(x.notices[key]||[]).slice(nt.length)}).then(()=>{alerting=false});return true})}
 }
-function renderMenuCounts(){const p=me();$("cnt").textContent=`(${p.team.length}/6)`;const n=p.ebag.length+p.obag.length;$("cnt2").textContent=n?`(${n})`:""}
+function renderMenuCounts(){}
 async function join(nm,cd,local){
  joined=false;name=nm.trim();key=name.toLowerCase();code=cd.trim().toLowerCase();
  store=await makeStore(FIREBASE_CONFIG,code,local);
