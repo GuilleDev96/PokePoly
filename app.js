@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500203";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500203";
-import { makeStore } from "./store.js?v=1796500203";
+import { P } from "./pokes.js?v=1796500204";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500204";
+import { makeStore } from "./store.js?v=1796500204";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -258,8 +258,8 @@ $("q").oninput=renderList;
 $("list").onclick=e=>{const b=e.target.closest("[data-add]");if(b&&!b.disabled)addPoke(+b.dataset.add)};
 
 /* ---------- cartas de evento ---------- */
-const deckHTML='<div class="deck"><i></i><i></i><i></i><div class="cb"></div></div>';
-const efaceHTML=c=>{const k=CAT[c[0]];return `<div class="cb"></div><div class="fc${k[3]?" rk":""}" style="--c:${k[1]};--c2:${k[2]}"><div class="hd px">${c[0].toUpperCase()}</div><div class="ic"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tx">${c[1]}</div><div class="ft px">EVENTO</div></div>`};
+const deckOb='<div class="deck"><i></i><i></i><i></i><div class="cb"></div></div>',deckEv='<div class="deck ev"><i></i><i></i><i></i><div class="cb ev"></div></div>';
+const efaceHTML=c=>{const k=CAT[c[0]];return `<div class="cb ev"></div><div class="fc${k[3]?" rk":""}" style="--c:${k[1]};--c2:${k[2]}"><div class="hd px">${c[0].toUpperCase()}</div><div class="ic"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tx">${c[1]}</div><div class="ft px">EVENTO</div></div>`};
 const ofaceHTML=o=>`<div class="cb"></div><div class="fc" style="--c:${o.c};--c2:${o.c2}"><div class="hd px">OBJETO</div><div class="ic"><img src="items/${o.img}.png" alt=""></div><div class="tx"><div><b>${o.n}</b><span>${o.d}</span></div></div><div class="ft px">OBJETO</div></div>`;
 function bursts(stg){for(let i=0;i<14;i++){const b=document.createElement("i");b.className="burst";const an=Math.random()*6.28,r=110+Math.random()*60;b.style.setProperty("--x",Math.cos(an)*r+"px");b.style.setProperty("--y",Math.sin(an)*r+"px");stg.appendChild(b)}}
 function putCard(stg,html,anim){stg.innerHTML="";const d=document.createElement("div");d.className="cd shown"+(anim?" go":"");d.innerHTML=html;stg.appendChild(d);if(anim)bursts(stg)}
@@ -296,7 +296,7 @@ function applyFx(d,p,i,arg){
  return true}
 async function doFx(id){
  const i=id%N;
- if(i===17||i===1){await act((d,q)=>{if(q.ehand!==id)return;q.ehand=null;insRand(d.edeck,id)});$("act3").innerHTML="";$("stage").innerHTML=deckHTML;evMeta("CARTA DEVUELTA AL MAZO");if(i===1)centro();else show(4);return}
+ if(i===17||i===1){await act((d,q)=>{if(q.ehand!==id)return;q.ehand=null;insRand(d.edeck,id)});$("act3").innerHTML="";$("stage").innerHTML=deckEv;evMeta("CARTA DEVUELTA AL MAZO");if(i===1)centro();else show(4);return}
  let arg=null;if(i===14)arg=+$("zn").textContent;
  if(i===10){const k=($("fxt")||{}).value,pid=+($("fxp")||{}).value;
   if(!k){toast("No hay otros jugadores");return}
@@ -308,14 +308,14 @@ async function doFx(id){
   const r=applyFx(d,q,i,arg);if(r===false){ok=false;return}if(typeof r==="string")msg=r;
   q.ehand=null;insRand(d.edeck,id)});
  if(!ok){toast("No se pudo aplicar la carta");return}
- $("act3").innerHTML="";$("stage").innerHTML=deckHTML;evMeta("CARTA DEVUELTA AL MAZO");if(msg)toast(msg)}
+ $("act3").innerHTML="";$("stage").innerHTML=deckEv;evMeta("CARTA DEVUELTA AL MAZO");if(msg)toast(msg)}
 function evMeta(msg){
  const p=me();if(!p)return;
  $("dk").textContent=msg||("MAZO: "+G.edeck.length+" / "+(N*2-Object.values(G.players).reduce((a,q)=>a+q.ebag.length+(q.ehand!=null?1:0),0)+0));
  $("draw").disabled=p.ehand!=null||!G.edeck.length;
 }
 function enterEv(){const p=me();
- if(p.ehand!=null){putCard($("stage"),efaceHTML(EV[p.ehand%N]),false);eActs(p.ehand)}else{$("stage").innerHTML=deckHTML;$("act3").innerHTML=""}
+ if(p.ehand!=null){putCard($("stage"),efaceHTML(EV[p.ehand%N]),false);eActs(p.ehand)}else{$("stage").innerHTML=deckEv;$("act3").innerHTML=""}
  evMeta()}
 let drawing=false;
 $("draw").onclick=async()=>{
@@ -323,7 +323,7 @@ $("draw").onclick=async()=>{
  let id=null;
  await act((d,q)=>{id=null;if(q.ehand!=null||!d.edeck.length)return;id=d.edeck.pop();q.ehand=id});
  if(id==null){drawing=false;return}
- const c=EV[id%N],stg=$("stage");stg.innerHTML=deckHTML;
+ const c=EV[id%N],stg=$("stage");stg.innerHTML=deckEv;
  const reveal=()=>{putCard(stg,efaceHTML(c),true);eActs(id);drawing=false;evMeta()};
  if(CAT[c[0]][4]){const o=document.createElement("div");o.className="rkd";o.innerHTML='<img src="rocket-spiral.jpg" alt="">';document.body.appendChild(o);setTimeout(reveal,1500);setTimeout(()=>o.remove(),2700)}else reveal();
 };
@@ -335,7 +335,7 @@ $("act3").onclick=async e=>{
  if(r==="fx"){await doFx(p.ehand);return}
  const save=r==="save";$("act3").innerHTML="";
  await act((d,q)=>{const id=q.ehand;if(id==null)return;q.ehand=null;if(save)q.ebag.push(id);else insRand(d.edeck,id)});
- $("stage").innerHTML=deckHTML;evMeta(save?"GUARDADA EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
+ $("stage").innerHTML=deckEv;evMeta(save?"GUARDADA EN LA MOCHILA ✓":"CARTA DEVUELTA AL MAZO")};
 $("act3").onchange=e=>{if(e.target.id==="fxt")fillFxp()};
 function centro(){
  if(G.turn!==key){toast("Solo puedes usar el Centro Pokémon en tu turno");return}
@@ -345,8 +345,8 @@ function centro(){
   act((d,q)=>{if(d.turn!==key)return;if(c==="heal"){q.team.forEach(t=>t.f=0);addLog(d,`${q.name} cura a su equipo en el Centro Pokémon`)}
    else if(d.pot>0){const n=d.pot;move(d,"pot",key,n);addLog(d,`${q.name} cobra el bote en el Centro Pokémon: ${n} €`)}});
   toast(c==="heal"?"Equipo curado":"Has cobrado el bote");return true})}
-$("cpk").onclick=centro;$("cen").onclick=centro;
-$("shuf").onclick=()=>{if(drawing||me().ehand!=null)return;act(d=>{const u=used(d,"ebag","ehand");d.edeck=shuf(range(N*2).filter(i=>!u.has(i)))});$("stage").innerHTML=deckHTML};
+$("cen").onclick=centro;
+$("shuf").onclick=()=>{if(drawing||me().ehand!=null)return;act(d=>{const u=used(d,"ebag","ehand");d.edeck=shuf(range(N*2).filter(i=>!u.has(i)))});$("stage").innerHTML=deckEv};
 
 /* ---------- cartas de objeto ---------- */
 function obMeta(msg){
@@ -378,7 +378,7 @@ async function useObj(oid,finalize){
  if(ok&&o.n==="X Ataque")toast("X Ataque activo: +1 en tu próximo combate");
  return ok}
 function enterOb(){const p=me();
- if(p.ohand!=null){putCard($("ostage"),ofaceHTML(OB[p.ohand]),false);oActs(p.ohand)}else{$("ostage").innerHTML=deckHTML;$("oact3").innerHTML=""}
+ if(p.ohand!=null){putCard($("ostage"),ofaceHTML(OB[p.ohand]),false);oActs(p.ohand)}else{$("ostage").innerHTML=deckOb;$("oact3").innerHTML=""}
  obMeta()}
 let odrawing=false;
 $("odraw").onclick=async()=>{
@@ -391,10 +391,10 @@ $("oact3").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;c
  const id=p.ohand,save=b.dataset.r==="save";
  if(save){$("oact3").innerHTML="";
   await act((d,q)=>{if(q.ohand!==id)return;q.ohand=null;q.obag.push(id)});
-  $("ostage").innerHTML=deckHTML;obMeta("GUARDADO EN LA MOCHILA ✓");return}
+  $("ostage").innerHTML=deckOb;obMeta("GUARDADO EN LA MOCHILA ✓");return}
  const done=await useObj(id,(d,q,oid)=>{if(q.ohand!==oid)return false;q.ohand=null;insRand(d.odeck,oid);return true});
- if(done){$("oact3").innerHTML="";$("ostage").innerHTML=deckHTML;obMeta("CARTA DEVUELTA AL MAZO")}};
-$("oshuf").onclick=()=>{if(odrawing||me().ohand!=null)return;act(d=>{const u=used(d,"obag","ohand");d.odeck=shuf(range(M).filter(i=>!u.has(i)))});$("ostage").innerHTML=deckHTML};
+ if(done){$("oact3").innerHTML="";$("ostage").innerHTML=deckOb;obMeta("CARTA DEVUELTA AL MAZO")}};
+$("oshuf").onclick=()=>{if(odrawing||me().ohand!=null)return;act(d=>{const u=used(d,"obag","ohand");d.odeck=shuf(range(M).filter(i=>!u.has(i)))});$("ostage").innerHTML=deckOb};
 
 
 /* ---------- combate ---------- */
@@ -528,7 +528,7 @@ function renderMedals(){
 $("medals").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const i=+b.dataset.m;
  act((d,q)=>{q.medals=q.medals||[];const k=q.medals.indexOf(i);if(k>=0)q.medals.splice(k,1);else{q.medals.push(i);addLog(d,`${q.name} gana la Medalla ${BD[i]}`)}})};
 function renderBag(reset){
- if(reset)pu=null;const p=me();renderMoney();renderMedals();
+ if(reset)pu=null;const p=me();renderMedals();
  $("bagList").innerHTML=(p.xa?'<div class="emp" style="color:#b3261e;font-weight:800">X Ataque activo: +1 en tu próximo combate</div>':"")+(p.ebag.length?p.ebag.map((id,i)=>{const c=EV[id%N],k=CAT[c[0]];
   return `<div class="it" style="--c:${k[1]};--c2:${k[2]}"><div class="ii"><svg viewBox="0 0 64 64">${IC[k[0]]}</svg></div><div class="tt"><b>${NAMES[id%N]}</b><p>${c[1]}</p></div><button data-u="e${i}">${pu==="e"+i?"¿Seguro?":"Usar"}</button></div>`}).join(""):'<div class="emp">No tienes consumibles guardados.</div>');
  $("objList").innerHTML=p.obag.length?p.obag.map((id,i)=>{const o=OB[id];
@@ -540,20 +540,6 @@ function useItem(e){const b=e.target.closest("[data-u]");if(!b)return;const u=b.
  if(u[0]==="e")act((d,p)=>{if(i<p.ebag.length)insRand(d.edeck,p.ebag.splice(i,1)[0])});
  else{const oid=me().obag[i];if(oid==null)return;useObj(oid,(d,q,o)=>{const k=q.obag.indexOf(o);if(k<0)return false;q.obag.splice(k,1);insRand(d.odeck,o);return true})}}
 $("bagList").onclick=useItem;$("objList").onclick=useItem;
-function renderMoney(){
- const p=me();$("bal").textContent=fmt(p.money);$("bal").classList.toggle("neg",p.money<0);
- $("potl").textContent="Bote: "+fmt(G.pot||0);
- const sel=$("dest"),prev=sel.value;
- sel.innerHTML='<option value="bank">Banca</option><option value="pot">Bote</option>'+Object.entries(G.players).filter(([k])=>k!==key).map(([k,q])=>`<option value="${esc(k)}">${esc(q.name)}</option>`).join("");
- if([...sel.options].some(o=>o.value===prev))sel.value=prev;
- $("pn").textContent=Object.keys(G.players).length<2?"Todavía no hay otros jugadores en la partida «"+code.toUpperCase()+"». Deben entrar con ese mismo código.":""
-}
-const amount=()=>{const n=Math.floor(+$("amt").value);if(!(n>0)){toast("Escribe una cantidad válida");return 0}return n};
-$("pay").onclick=()=>{const n=amount();if(!n)return;const to=$("dest").value;
- act((d,q)=>{if(to!=="bank"&&to!=="pot"&&!d.players[to])return;move(d,key,to,n);
-  const who=to==="bank"?"la banca":to==="pot"?"el bote":d.players[to].name;addLog(d,`${q.name} paga ${n} € a ${who}`);
-  if(to!=="bank"&&to!=="pot")notice(d,to,`${q.name} te ha pagado ${n} €`)});$("amt").value="";toast("Pago realizado")};
-$("fromb").onclick=()=>{const n=amount();if(!n)return;act((d,q)=>{move(d,"bank",key,n);addLog(d,`${q.name} cobra ${n} € de la banca`)});$("amt").value="";toast("Cobrado de la banca")};
 
 /* ---------- sesión ---------- */
 let unsub=null,confirmNew=false;
