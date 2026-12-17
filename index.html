@@ -72,6 +72,13 @@ body.hasdock main{padding-bottom:40px!important}body.hasdock .toast{bottom:20px!
 #turnb #sal{margin-left:0!important}
 @media(min-width:620px){#turnb{flex-wrap:nowrap!important;align-items:center}#turnb #turnt{flex:1 1 auto}#turnb button{flex:none!important;padding:9px 14px!important;font-size:9px!important}}
 #turnb.hid,#turnb .hid{display:none!important}
+
+#bgb{background:linear-gradient(170deg,#3a1f8a,#1b1450 55%,#0b0a24)!important}
+#bgb .im{background:url(bg-r1.png) 0 0/180px 180px repeat!important;opacity:.16;animation:scr 40s linear infinite!important}
+#bgb .bb{left:0!important;top:0!important;width:100%!important;height:100%!important;margin:0!important;border-radius:0!important;background:url(bg-r2.png) 0 0/300px 300px repeat!important;opacity:.07;animation:scr2 90s linear infinite!important}
+@keyframes scr{to{background-position:180px 180px}}
+@keyframes scr2{to{background-position:-300px 300px}}
+#bgb .sp{background:#d9c8ff!important;box-shadow:0 0 8px 3px #b79cff99!important}
 </style></head><body>
 <style>
 #bgb{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:linear-gradient(170deg,#8a1f08,#5c1109 55%,#2a0813)}
@@ -301,5 +308,5 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500211"></script>
+<script type="module" src="app.js?v=1796500212"></script>
 </body></html>
