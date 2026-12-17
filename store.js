@@ -30,8 +30,14 @@ export function diff(a, b, path, FP, del) {
 
 async function fireStore(cfg, code) {
   const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-  const { getFirestore, doc, onSnapshot, runTransaction, FieldPath, deleteField } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
-  const db = getFirestore(initializeApp(cfg));
+  const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const { getFirestore, doc, onSnapshot, runTransaction, FieldPath, deleteField } = fs;
+  const app = initializeApp(cfg);
+  let db;
+  try { // caché local: la partida aparece al instante al abrir la app y aguanta cortes breves de red
+    const { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } = fs;
+    db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  } catch (e) { console.warn("Sin caché local", e); db = getFirestore(app); }
   const ref = doc(db, "partidas", code);
   return {
     mode: "online",
