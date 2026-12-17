@@ -74,11 +74,11 @@ body.hasdock main{padding-bottom:40px!important}body.hasdock .toast{bottom:20px!
 #turnb.hid,#turnb .hid{display:none!important}
 
 #bgb{background:linear-gradient(170deg,#3a1f8a,#1b1450 55%,#0b0a24)!important}
-#bgb .im{left:-180px!important;top:-180px!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;background:url(bg-r1.png) 0 0/180px 180px repeat!important;opacity:.16;will-change:transform;animation:scr 40s linear infinite!important}
-#bgb .bb{left:0!important;top:-300px!important;right:-300px!important;bottom:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;background:url(bg-r2.png) 0 0/300px 300px repeat!important;opacity:.07;will-change:transform;animation:scr2 90s linear infinite!important}
+#bgb .im{left:-180px!important;top:-180px!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;background:url(bg-r1.png) 0 0/180px 180px repeat!important;opacity:.16;animation:none!important;left:0!important;top:0!important}
+#bgb .bb{left:0!important;top:-300px!important;right:-300px!important;bottom:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;background:url(bg-r2.png) 0 0/300px 300px repeat!important;opacity:.07;animation:none!important;left:0!important;top:0!important}
 @keyframes scr{to{transform:translate3d(180px,180px,0)}}
 @keyframes scr2{to{transform:translate3d(-300px,300px,0)}}
-#bgb .sp{background:#d9c8ff!important;box-shadow:0 0 8px 3px #b79cff99!important}
+#bgb .sp{display:none!important;background:#d9c8ff!important;box-shadow:0 0 8px 3px #b79cff99!important}
 html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active:not(:disabled){transform:translateY(2px);filter:brightness(.94)}
 </style></head><body>
 <style>
@@ -309,5 +309,5 @@ input[type=search]{width:100%;padding:12px;font-size:16px;font-weight:700;border
 <script>
 addEventListener("error",e=>{var d=document.getElementById("jserr")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"jserr"}));d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b3261e;border:3px solid #b3261e;border-radius:8px;padding:8px;font:700 12px system-ui";d.textContent="Error: "+(e.message||"carga")+" — prueba Ctrl+F5 o borra la caché del navegador"});
 </script>
-<script type="module" src="app.js?v=1796500216"></script>
+<script type="module" src="app.js?v=1796500218"></script>
 </body></html>

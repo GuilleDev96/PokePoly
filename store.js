@@ -14,9 +14,23 @@ function localStore(code) {
   };
 }
 
+// Compara dos estados y devuelve [ruta1, valor1, ruta2, valor2...] solo con lo que cambió (2 niveles: partida / jugadores)
+export function diff(a, b, path, FP, del) {
+  const out = [], isO = x => x && typeof x === "object" && !Array.isArray(x);
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  for (const k of keys) {
+    const x = a ? a[k] : undefined, y = b ? b[k] : undefined, p = [...path, k];
+    if (JSON.stringify(x) === JSON.stringify(y)) continue;
+    if (y === undefined) out.push(new FP(...p), del());
+    else if (path.length < 2 && isO(x) && isO(y)) out.push(...diff(x, y, p, FP, del));
+    else out.push(new FP(...p), y);
+  }
+  return out;
+}
+
 async function fireStore(cfg, code) {
   const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-  const { getFirestore, doc, onSnapshot, runTransaction } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const { getFirestore, doc, onSnapshot, runTransaction, FieldPath, deleteField } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
   const db = getFirestore(initializeApp(cfg));
   const ref = doc(db, "partidas", code);
   return {
@@ -25,7 +39,11 @@ async function fireStore(cfg, code) {
     transact(fn) {
       return runTransaction(db, async tx => {
         const s = await tx.get(ref);
-        tx.set(ref, fn(s.exists() ? s.data() : null));
+        const before = s.exists() ? s.data() : null;
+        const after = fn(before ? structuredClone(before) : null);
+        if (!before) { tx.set(ref, after); return; }
+        const args = diff(before, after, [], FieldPath, deleteField);
+        if (args.length) tx.update(ref, ...args); // solo se envían los campos que cambian
       });
     }
   };
