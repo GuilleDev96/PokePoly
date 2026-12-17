@@ -1,5 +1,6 @@
 // Capa de datos: Firestore (online) o localStorage (modo local / pruebas)
 const V = "10.12.2";
+const LAT = +(new URLSearchParams(location.search).get("lat") || 0); // solo para pruebas: simula latencia de red
 
 function localStore(code) {
   const k = "ap_game_" + code, subs = new Set();
@@ -7,9 +8,9 @@ function localStore(code) {
   const notify = () => subs.forEach(f => f(read()));
   addEventListener("storage", e => { if (e.key === k) notify(); });
   return {
-    mode: "local",
+    mode: LAT ? "online" : "local",
     sub(f) { subs.add(f); setTimeout(() => f(read())); return () => subs.delete(f); },
-    async transact(fn) { const nd = fn(read()); localStorage.setItem(k, JSON.stringify(nd)); notify(); }
+    async transact(fn) { if (LAT) await new Promise(r => setTimeout(r, LAT)); const nd = fn(read()); localStorage.setItem(k, JSON.stringify(nd)); notify(); }
   };
 }
 

@@ -1,6 +1,6 @@
-import { P } from "./pokes.js?v=1796500212";
-import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500212";
-import { makeStore } from "./store.js?v=1796500212";
+import { P } from "./pokes.js?v=1796500216";
+import { FIREBASE_CONFIG, START_MONEY } from "./config.js?v=1796500216";
+import { makeStore } from "./store.js?v=1796500216";
 const $ = id => document.getElementById(id);
 const ZN={"Bosque":"Planta / Bicho","Costa":"Agua","Volcán":"Fuego / Roca","Ciudad":"Eléctrico / Normal","Montaña":"Lucha / Tierra","Ruinas":"Psíquico / Volador","Torre":"Fantasma","Cumbre helada":"Hielo","Dragón":"Dragón","Hierba alta":"Sin evolución"};
 const ZS={"Bosque":["🌲","#bfe8a8,#8fcf7a"],"Costa":["🌊","#bfe3ff,#7cc0f2"],"Volcán":["🌋","#ffd2a8,#f59a6a"],"Ciudad":["🏙️","#fff0a6,#f2d24a"],"Montaña":["⛰️","#e6d3b4,#c9aa7c"],"Ruinas":["🏛️","#ead2f5,#c9a2e2"],"Torre":["👻","#d5cdf0,#a99ad6"],"Cumbre helada":["❄️","#e3f8ff,#a5e3f2"],"Dragón":["🐉","#d1c4ff,#8d79e8"],"Hierba alta":["🌿","#d8f5a0,#a4d95c"]};
@@ -31,10 +31,12 @@ function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*
 const newPlayer=nm=>({name:nm,money:START_MONEY,team:[],ebag:[],obag:[],ehand:null,ohand:null});
 const newGame=()=>({v:1,players:{},order:[],turn:null,pot:0,log:[],notices:{},edeck:shuf(range(N*2)),odeck:shuf(range(M))});
 const me=()=>G&&G.players[key];
-function act(fn){
- return store.transact(d=>{d=d||newGame();d.pot=d.pot||0;d.log=d.log||[];d.notices=d.notices||{};d.order=(d.order||Object.keys(d.players)).filter(k=>d.players[k]);if(!d.players[key])d.players[key]=newPlayer(name);if(!d.order.includes(key))d.order.push(key);if(!d.turn||!d.players[d.turn])d.turn=d.order[0];fn(d,d.players[key]);return d})
-  .catch(e=>{console.error(e);toast("Error de conexión. Reintenta.")});
-}
+function prep(d,fn){d=d||newGame();d.pot=d.pot||0;d.log=d.log||[];d.notices=d.notices||{};d.order=(d.order||Object.keys(d.players)).filter(k=>d.players[k]);if(!d.players[key])d.players[key]=newPlayer(name);if(!d.order.includes(key))d.order.push(key);if(!d.turn||!d.players[d.turn])d.turn=d.order[0];fn(d,d.players[key]);return d}
+// fast=1: se aplica al instante en esta pantalla y se confirma por detrás (solo para acciones sin azar)
+function act(fn,fast){
+ if(fast&&G&&G.players&&G.players[key]&&store.mode==="online"){try{const c=prep(structuredClone(G),fn);onState(c)}catch(e){console.error(e)}}
+ return store.transact(d=>prep(d,fn))
+  .catch(e=>{console.error(e);toast("Error de conexión. Reintenta.")})}
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
 function modal(title,bodyHTML,onclick){
  const m=document.createElement("div");m.className="mdl";m.innerHTML=`<div class="box"><h3 class="px">${title}</h3>${bodyHTML}</div>`;
@@ -84,8 +86,8 @@ function renderTurn(){
  ["roll","draw","odraw"].forEach(i=>$(i).classList.toggle("noturn",!mine));
 }
 $("sal").onclick=()=>{const b=$("sal");b.disabled=true;setTimeout(()=>b.disabled=false,4000);
- act((d,q)=>{move(d,"bank",key,200);addLog(d,`${q.name} pasa por la Salida y cobra 200 €`)});toast("+200 € de la Salida")};
-$("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")});
+ act((d,q)=>{move(d,"bank",key,200);addLog(d,`${q.name} pasa por la Salida y cobra 200 €`)},1);toast("+200 € de la Salida")};
+$("pass").onclick=()=>act((d,q)=>{if(d.turn!==key)return;const o=d.order,nx=o[(o.indexOf(key)+1)%o.length];d.turn=nx;addLog(d,`${q.name} pasa el turno a ${d.players[nx].name}`);if(nx!==key)notice(d,nx,"¡Es tu turno!")},1);
 
 
 let dragging=false;
@@ -168,7 +170,7 @@ $("res").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return
   const pool=P.filter(p=>p.z===zone&&p.r===rank);last=pool[Math.floor(Math.random()*pool.length)];ball=null;renderRes();return}
  if(b.id==="cap"){resolveCap(true);return}
  if(b.id==="miss"){resolveCap(false)}};
-function addPoke(id){act((d,p)=>{if(p.team.length<6&&!p.team.some(t=>t.id===id))p.team.push({id,f:0,w:0})})}
+function addPoke(id){act((d,p)=>{if(p.team.length<6&&!p.team.some(t=>t.id===id))p.team.push({id,f:0,w:0})},1)}
 
 const EVO={"1":[2],"2":[3],"4":[5],"5":[6],"7":[8],"8":[9],"10":[11],"11":[12],"13":[14],"14":[15],"16":[17],"17":[18],"19":[20],"21":[22],"23":[24],"25":[26],"27":[28],"29":[30],"30":[31],"32":[33],"33":[34],"35":[36],"37":[38],"39":[40],"41":[42],"43":[44],"44":[45],"46":[47],"48":[49],"50":[51],"52":[53],"54":[55],"56":[57],"58":[59],"60":[61],"61":[62],"63":[64],"64":[65],"66":[67],"67":[68],"69":[70],"70":[71],"72":[73],"74":[75],"75":[76],"77":[78],"79":[80],"81":[82],"84":[85],"86":[87],"88":[89],"90":[91],"92":[93],"93":[94],"96":[97],"98":[99],"100":[101],"102":[103],"104":[105],"109":[110],"111":[112],"116":[117],"118":[119],"120":[121],"129":[130],"133":[134,135,136,471],"138":[139],"140":[141],"147":[148],"148":[149],"228":[229],"363":[364],"364":[365]};
 const nextEvos=id=>(EVO[id]||[]).filter(i=>byId(i));
@@ -197,12 +199,12 @@ function openFicha(id){document.querySelectorAll(".mdl.fi").forEach(m=>m.remove(
  <button data-a="${t.f?"cu":"fa"}">${t.f?"CURAR":"DEBILITAR"}</button>
  <button data-a="del" style="background:${ficDel?"#d6352f;color:#fff":"#fff"}">${ficDel?"¿SEGURO? ELIMINAR":"ELIMINAR DEL EQUIPO"}</button><button data-a="">CERRAR</button>`,b=>{
   const re=()=>setTimeout(()=>openFicha(id),180);
-  if(b.dataset.w){const dl=+b.dataset.w;act((d,pp)=>{const tt=pp.team.find(x=>x.id===id);if(tt)tt.w=Math.max(0,(tt.w||0)+dl)}).then(re);return false}
+  if(b.dataset.w){const dl=+b.dataset.w;act((d,pp)=>{const tt=pp.team.find(x=>x.id===id);if(tt)tt.w=Math.max(0,(tt.w||0)+dl)},1).then(re);return false}
   const a=b.dataset.a;if(!a){ficDel=false;return true}
   if(b.disabled)return false;
   if(a==="evo"){ficDel=false;(async()=>{const to=await chooseEvo(id);if(!to)return;let ok=false;await act((d,pp)=>{ok=evolveIn(d,pp,id,to)});if(ok)evoFx(id,to);else toast("No se pudo evolucionar")})();return true}
-  if(a==="fa"||a==="cu"){act((d,pp)=>{const tt=pp.team.find(x=>x.id===id);if(tt)tt.f=a==="fa"?1:0}).then(re);return false}
-  if(a==="del"){if(!ficDel){ficDel=true;openFicha(id);return false}ficDel=false;act((d,pp)=>{pp.team=pp.team.filter(x=>x.id!==id)});return true}
+  if(a==="fa"||a==="cu"){act((d,pp)=>{const tt=pp.team.find(x=>x.id===id);if(tt)tt.f=a==="fa"?1:0},1).then(re);return false}
+  if(a==="del"){if(!ficDel){ficDel=true;openFicha(id);return false}ficDel=false;act((d,pp)=>{pp.team=pp.team.filter(x=>x.id!==id)},1);return true}
   return true});
  m.classList.add("fi")}
 
@@ -216,8 +218,8 @@ function payModal(){const o=Object.entries(G.players).filter(([k])=>k!==key);
   const to=$("qd").value;
   if(a==="pay"){act((d,q)=>{if(to!=="bank"&&to!=="pot"&&!d.players[to])return;move(d,key,to,n);
    const who=to==="bank"?"la banca":to==="pot"?"el bote":d.players[to].name;addLog(d,`${q.name} paga ${n} € a ${who}`);
-   if(to!=="bank"&&to!=="pot")notice(d,to,`${q.name} te ha pagado ${n} €`)});toast("Pago realizado")}
-  else{act((d,q)=>{move(d,"bank",key,n);addLog(d,`${q.name} cobra ${n} € de la banca`)});toast("Cobrado de la banca")}
+   if(to!=="bank"&&to!=="pot")notice(d,to,`${q.name} te ha pagado ${n} €`)},1);toast("Pago realizado")}
+  else{act((d,q)=>{move(d,"bank",key,n);addLog(d,`${q.name} cobra ${n} € de la banca`)},1);toast("Cobrado de la banca")}
   return true})}
 function renderDock(){const dk=$("dock");
  if(view==="l"||!G||!me()){dk.classList.add("hid");document.body.classList.remove("hasdock");return}
@@ -235,7 +237,7 @@ const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 function renderList(){
  const q=norm($("q").value.trim());if(!q){$("list").innerHTML="";$("msg").textContent="";return}
  const p=me(),full=p.team.length>=6;
- const l=P.filter(x=>norm(x.n).includes(q)).sort((a,b)=>a.id-b.id).slice(0,40);
+ const l=P.filter(x=>norm(x.n).includes(q)).sort((a,b)=>a.id-b.id).slice(0,30);
  $("list").innerHTML=l.map(x=>{const has=p.team.some(t=>t.id===x.id);return `<div class="row">${img(x)}<div><b>${x.n}</b>${tps(x)}<small class="zr">${x.z} · Rango ${x.r}</small></div><button data-add="${x.id}" ${has||full?"disabled":""}>${has?"✓":"Añadir"}</button></div>`}).join("")||'<div class="msg">Sin resultados</div>';
  $("msg").textContent=full?"Equipo lleno: elimina a alguien desde su ficha (barra superior) para añadir otro.":"";
 }
@@ -454,13 +456,13 @@ function renderCombat(){
  root.innerHTML=h}
 $("cmb").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.id==="cm-duel"){startDuel();return}if(b.id==="cm-lead"){show(6);return}
- if(b.dataset.pk){const id=+b.dataset.pk;act((d)=>{const c=d.combat;if(!c||c.done)return;if(c.a===key)c.am=id;else if(c.b===key)c.bm=id;else return;c.da=c.db=null;c.sw=0});return}
- if(b.dataset.d){const s=b.dataset.d,n=+b.dataset.n;act((d)=>{const c=d.combat;if(!c||c.done)return;const ok=c.kind==="duel"?c[s]===key:c.a===key;if(!ok)return;c["d"+s]=c["d"+s]===n?null:n});return}
+ if(b.dataset.pk){const id=+b.dataset.pk;act((d)=>{const c=d.combat;if(!c||c.done)return;if(c.a===key)c.am=id;else if(c.b===key)c.bm=id;else return;c.da=c.db=null;c.sw=0},1);return}
+ if(b.dataset.d){const s=b.dataset.d,n=+b.dataset.n;act((d)=>{const c=d.combat;if(!c||c.done)return;const ok=c.kind==="duel"?c[s]===key:c.a===key;if(!ok)return;c["d"+s]=c["d"+s]===n?null:n},1);return}
  const x=b.dataset.x;
- if(x==="redo"){act(d=>{const c=d.combat;if(c&&!c.done)c.da=c.db=null});return}
- if(x==="cancel"){act((d,q)=>{if(!d.combat||d.combat.done)return;addLog(d,`${q.name} cancela el combate`);d.combat=null});return}
- if(x==="close"){act(d=>{if(d.combat&&d.combat.done)d.combat=null});return}
- if(x==="apply"){act(d=>cmbApply(d))}};
+ if(x==="redo"){act(d=>{const c=d.combat;if(c&&!c.done)c.da=c.db=null},1);return}
+ if(x==="cancel"){act((d,q)=>{if(!d.combat||d.combat.done)return;addLog(d,`${q.name} cancela el combate`);d.combat=null},1);return}
+ if(x==="close"){act(d=>{if(d.combat&&d.combat.done)d.combat=null},1);return}
+ if(x==="apply"){act(d=>cmbApply(d),1)}};
 function cmbApply(d){
  const c=d.combat;if(!c||c.done)return;const r=cmbCalc(d,c);if(!r||r.w==null)return;
  const pa=r.pa,pb=r.pb,tm=(p,id)=>p&&p.team.find(t=>t.id===id),lines=[];
@@ -511,7 +513,7 @@ function renderMedals(){
  const md=me().medals||[];
  $("medals").innerHTML=MO.map(i=>{const n=BD[i];return `<button class="mdb${md.includes(i)?" on":""}" data-m="${i}" aria-label="Medalla ${n}">${medalImg(i)}<small>${n}</small></button>`}).join("")}
 $("medals").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const i=+b.dataset.m;
- act((d,q)=>{q.medals=q.medals||[];const k=q.medals.indexOf(i);if(k>=0)q.medals.splice(k,1);else{q.medals.push(i);addLog(d,`${q.name} gana la Medalla ${BD[i]}`)}})};
+ act((d,q)=>{q.medals=q.medals||[];const k=q.medals.indexOf(i);if(k>=0)q.medals.splice(k,1);else{q.medals.push(i);addLog(d,`${q.name} gana la Medalla ${BD[i]}`)}},1)};
 function renderBag(reset){
  if(reset)pu=null;const p=me();renderMedals();
  $("bagList").innerHTML=(p.xa?'<div class="emp" style="color:#b3261e;font-weight:800">X Ataque activo: +1 en tu próximo combate</div>':"")+(p.ebag.length?p.ebag.map((id,i)=>{const c=EV[id%N],k=CAT[c[0]];
@@ -529,7 +531,9 @@ $("bagList").onclick=useItem;$("objList").onclick=useItem;
 /* ---------- sesión ---------- */
 let unsub=null,confirmNew=false;
 let alerting=false;
+let lastSig=null;
 function onState(d){
+ if(d){const sg=JSON.stringify(d);if(sg===lastSig&&joined){G=d;return}lastSig=sg}else lastSig=null;
  G=d;
  if(!d){act(()=>{});return}
  if(!d.players[key]){
